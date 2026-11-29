@@ -77,3 +77,11 @@ Brukeren bekrefter at de fire «Airbnb (Not available)»-hendelsene i det unders
 Denne avklaringen gjelder hendelsene i eksemplet. Fremtidige generiske Airbnb-blokkeringer kan også ha andre opphav og krever kildevurdering. Matchende datoer alene skal ikke gjøre en blokkering til en reservasjon. Eksisterende direkte synkronisering mellom plattformene må kartlegges før SKV138-eksport kobles til begge. Rundturstesten skal kontrollere at en blokkering kan fjernes ved kilden uten at speilingen holder datoene stengt.
 
 Det er fortsatt uavklart om Booking.com-kalenderen inneholder faktiske reservasjoner. Dens «CLOSED - Not available» gir foreløpig bare grunnlag for utilgjengelige perioder. Bekreft en kjent reservasjon før klassifisering av Booking.com-reservasjoner ferdigstilles.
+
+## Bekreftet med reservasjonsoversikt 29.11.2026 – Booking.com
+
+Brukerens skjermbilde bekrefter faktiske Booking.com-reservasjoner. De to viste sommeroppholdene samsvarer med datoer i feeden, mens et desemberopphold med tre netter ligger inne i feeden som en lengre sammenhengende utilgjengelig periode på åtte netter. Alle disse feedhendelsene har den generiske teksten «CLOSED - Not available». Gjestenavn og eksakte personrelaterte data gjengis ikke her.
+
+Dette erstatter tidligere åpent spørsmål om faktiske Booking.com-reservasjoner finnes. Feedens tilgjengelighetsperioder kan omfatte mer enn selve oppholdet. Den undersøkte feeden kan derfor ikke alene opprette Booking.com-bookinger med pålitelige inn- og utsjekksdatoer. Årsaken til den lengre perioden er ikke fastslått.
+
+Revidert førsteversjon bruker Airbnb «Reserved» som booking til utfylling og Booking.com-feeden som utilgjengelighet til gjennomgang, med tydelig kilde og uten automatisk tilordnet opphold. Booking.com-reservasjoner registreres manuelt inntil eksportinnstilling for bare reservasjoner eller annen egnet reservasjonskilde er verifisert. Mulig e-postimport vurderes etter undersøkelse av en faktisk bookingbekreftelse. Plattformspesifikk eksport og opprinnelsessporing må håndtere generiske tilbakeførte blokkeringer uten å gjøre dem til nye opphold eller holde dem permanent stengt etter kansellering.
