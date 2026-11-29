@@ -69,3 +69,11 @@ Brukerens eksportadresse svarte HTTP 200 med text/calendar. Adressen og tokenet 
 Dette eksemplet støtter at «Reserved» kan opprette en Airbnb-booking til utfylling, mens «Airbnb (Not available)» behandles som blokkering som må vurderes for speiling. Datoene kommer uten klokkeslett, så bookingens standard innsjekk/utsjekk brukes. DESCRIPTION behandles som upålitelig tekst og vises aldri som rå HTML. Bare nødvendige og validerte reservasjonsopplysninger vurderes importert. Telefonopplysninger inngår ikke i tilgjengelighetseksporten.
 
 Booking.com-avklaringen om kjente faktiske reservasjoner gjenstår. Plattformspesifikk klassifisering baseres på observerte hendelser og kontrolleres med syntetiske eksempler før publisering.
+
+## Avklart av brukeren 29.11.2026 – Speiling fra Booking.com til Airbnb
+
+Brukeren bekrefter at de fire «Airbnb (Not available)»-hendelsene i det undersøkte eksemplet er automatisk hentet fra Booking.com. Disse hendelsene representerer tilgjengelighet som allerede leveres av Booking.com-kilden og skal ikke opprette egne Airbnb-bookinger. Importen beholder kildedata og kan registrere koblingen som speilet tilgjengelighet uten ekstra kalenderoppføring eller dobbel eksport.
+
+Denne avklaringen gjelder hendelsene i eksemplet. Fremtidige generiske Airbnb-blokkeringer kan også ha andre opphav og krever kildevurdering. Matchende datoer alene skal ikke gjøre en blokkering til en reservasjon. Eksisterende direkte synkronisering mellom plattformene må kartlegges før SKV138-eksport kobles til begge. Rundturstesten skal kontrollere at en blokkering kan fjernes ved kilden uten at speilingen holder datoene stengt.
+
+Det er fortsatt uavklart om Booking.com-kalenderen inneholder faktiske reservasjoner. Dens «CLOSED - Not available» gir foreløpig bare grunnlag for utilgjengelige perioder. Bekreft en kjent reservasjon før klassifisering av Booking.com-reservasjoner ferdigstilles.
