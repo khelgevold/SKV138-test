@@ -1,3 +1,21 @@
+## Gjeldende avklaringer 29.11.2026 – Kalenderinnstillinger og registrering
+
+Kalendersynkronisering prioriteres før Bomservice. All kalenderintegrasjon samles i Innstillinger → Kalenderinnstillinger i én sammenleggbar ramme. Her vises Airbnb-import, Booking.com-import, siste synkronisering/feil, «Synkroniser nå», egne eksportlenker til hver plattform og dagens egen iCal til Homey. Vrbo inngår ikke.
+
+Nye importerte reservasjoner vises som «Ikke registrert» i en egen gruppe øverst under Bookinger. Gruppen vises uavhengig av dato, valgt periode og vanlige bookingfiltre og har skillelinje mot ordinære bookinger. Tom gruppe skjules. Innen gruppen foreslås sortering etter ankomstdato. Registreringshandlingen heter «Registrer booking». Når nødvendige opplysninger er lagret og bekreftet av serveren, får bookingen registreringsstatus «Registrert» og flyttes til ordinær plass i dato- og periodevisningen. Eksisterende bookinger regnes som registrerte. Kommende/Aktiv/Utsjekket og betalingsstatus forblir separate opplysninger. Dersom en registrert booking havner utenfor valgt periode, gis en kort lagringskvittering med hvor den finnes.
+
+Ikke registrerte reservasjoner blokkerer datoer og inngår i tilgjengelighetseksport. Beregninger, statistikk over utleie, oppgaver, varmevarsler, Homey og fremtidig gjestetilgang aktiveres ved registrering. Uklare kalenderblokkeringer behandles til gjennomgang og blir aldri automatisk bookinger.
+
+Brukerens skjermbilde bekrefter at Booking.com tilbyr «Datoer som er booket og stengt» og «Kun datoer som er booket». Dagens første valg gjelder alle tilkoblinger. Planlagt import bruker siste valg, etter kontroll av faktisk feed. Overgang skjer når SKV138-eksporten er klar og kan overta blokkeringene for FINN og privat hos Airbnb og Booking.com. Først kontrolleres eksport og opptatte netter. Deretter byttes importkoblingene, direkte synkronisering mellom plattformene avvikles og Booking.com settes til kun bookede datoer. Eksisterende Vrbo-tilkobling kan brukeren håndtere separat. Sluttkontroll omfatter både opptatte og frigjorte datoer. SKV138 er navet.
+
+### Implementeringsstatus
+
+Kalenderparser og forhåndsvisning er klargjort i backend-draft/calendar-import.mjs med målrettede tester i calendar-import.test.mjs. 17 kontroller av faktisk kildekode og testtilfeller er kjørt i tilgjengelig JavaScript-miljø og besto. Vanlig Node-kjøring og full apptest gjenstår fordi kjøremiljøet var utilgjengelig. Funksjonaliteten er under implementering. Parseren er foreløpig frikoblet fra app og database.
+
+Neste del er innboks og integrasjon i Bookinger/Kalenderinnstillinger, beskyttet lagring og synkronisering samt egne plattformfeeder. Importinndata må lagres adskilt fra delt app-state, slik at automatisk synkronisering ikke endrer shared-versjonen mens brukeren redigerer. Ved eksplisitt registrering kobles importhendelse og booking transaksjonelt med versjonskontroll. Lagringsmodell og migrering ferdigstilles før dette kobles inn.
+
+Notatene nedenfor viser tidligere undersøkelser og gjelder der de samsvarer med denne gjeldende avklaringen.
+
 # Kalendersynkronisering for SKV138
 
 Status 29.11.2026. Brukeren har prioritert denne løsningen foran Bomservice. Krav og teknisk gjennomgang er dokumentert. Implementering og publisering gjenstår. Faktiske Airbnb- og Booking.com-feeder må undersøkes før tolking av reservasjoner og blokkeringer ferdigstilles.
@@ -6,9 +24,9 @@ Status 29.11.2026. Brukeren har prioritert denne løsningen foran Bomservice. Kr
 
 Innstillinger får en sammenleggbar seksjon for kalendersynkronisering med Airbnb og Booking.com som hver sin kilde, siste vellykkede oppdatering, feilmelding, automatisk synkronisering og «Synkroniser nå». Importadresser inneholder adgang til kalenderdata og behandles som hemmeligheter. De lagres på serveren og utelates fra eksport av appdata og logger. En eventuell redigering viser maskert adresse. Bruk autentisert oppsett og servervalidering av støttede HTTPS-verter, omdirigeringer, responstype, tidsgrense og størrelse.
 
-Nye identifiserte reservasjoner får «Til utfylling», plattform, datoer og standard innsjekk/utsjekk dersom kilden bare har datoer. Manglende navn og beløp vises som manglende. Bookingdato settes bare dersom den er kjent. Importtidspunkt lagres separat.
+Nye identifiserte reservasjoner får «Ikke registrert», plattform, datoer og standard innsjekk/utsjekk dersom kilden bare har datoer. Manglende navn og beløp vises som manglende. Bookingdato settes bare dersom den er kjent. Importtidspunkt lagres separat.
 
-«Til utfylling» vises i Bookinger og kalenderen og blokkerer datoer i overlappskontroll og plattformeksport. Oppholdene inngår først i økonomi, prognoser, beleggstatistikk, oppgaver, varmevarsler, Homey-feed og fremtidig bookingstyrt bomtilgang når brukeren har fylt ut nødvendige felt og bekreftet bookingen. Grensesnittet viser antallet som trenger utfylling og tilbyr åpning i vanlig bookingskjema.
+«Ikke registrert» vises i Bookinger og kalenderen og blokkerer datoer i overlappskontroll og plattformeksport. Oppholdene inngår først i økonomi, prognoser, beleggstatistikk, oppgaver, varmevarsler, Homey-feed og fremtidig bookingstyrt bomtilgang når brukeren har fylt ut nødvendige felt og bekreftet bookingen. Grensesnittet viser antallet som trenger utfylling og tilbyr åpning i vanlig bookingskjema.
 
 Bekreftelse validerer samme opplysninger som ordinær booking og fullfører lagringen før bruker får kvittering. Bekreftet booking følger vanlig flyt for betaling, kansellering og historikk. Eksisterende bookinger uten nytt statusfelt behandles som vanlige bookinger. «Kommende», «Aktiv» og «Utsjekket» beholdes som tidsbaserte visninger. Betalingsstatus håndteres separat.
 
@@ -25,7 +43,7 @@ Bekreftelse validerer samme opplysninger som ordinær booking og fullfører lagr
 
 ## Eksport
 
-Dagens Homey-feed i backend-draft/netlify-functions/skv138-calendar.mjs bruker UTC-klokkeslett avledet fra Europe/Oslo og viser plattform eller Privat. Den skal beholde sin funksjon og eksisterende adresse. Opphold til utfylling utelates fra Homey frem til bekreftelse.
+Dagens Homey-feed i backend-draft/netlify-functions/skv138-calendar.mjs bruker UTC-klokkeslett avledet fra Europe/Oslo og viser plattform eller Privat. Den skal beholde sin funksjon og eksisterende adresse. Opphold ikke registrert utelates fra Homey frem til bekreftelse.
 
 Airbnb og Booking.com får egne beskyttede eksportadresser med generisk tekst «Opptatt», stabile UID-er og datoer med eksklusiv sluttdato. De inkluderer faktiske private opphold, FINN, direktebookinger, relevante importerte reservasjoner og gjennomgåtte blokkeringer. Eksport til Airbnb utelater opprinnelige Airbnb-reservasjoner, og eksport til Booking.com utelater opprinnelige Booking.com-reservasjoner. Dette reduserer tilbakesynkronisering. Full håndtering av speilede hendelser verifiseres med faktiske feeder.
 
@@ -47,7 +65,7 @@ Gjennomgå alle normale innganger som bruker bookingene, inkludert bookingAmount
 
 1. Undersøk en faktisk ICS-fil fra hver plattform, med reservasjon og eventuelt blokkert periode. Registrer felt og klassifiseringsregler uten persondata eller hemmelige adresser i GitHub.
 2. Avslutt lagringsmodell og lag bakoverkompatibel migrering. Implementer parser, import, duplikatkontroll og sikker lagring med syntetiske data.
-3. Implementer «Til utfylling», bekreftelse, kalenderblokkering og filtrering i alle beregninger og automatiske handlinger.
+3. Implementer «Ikke registrert», bekreftelse, kalenderblokkering og filtrering i alle beregninger og automatiske handlinger.
 4. Legg til egne eksportfeeder, innstillinger og planlagt synkronisering. Kontroller rundtur med egne hendelser og speilede blokkeringer.
 5. Kontroller dateringer, skuddår, sommertid, eksklusiv sluttdato, gjentatt import, første import, endret dato, avbrutt innhenting, manglende hendelse, eksisterende manuell booking og samtidige lagringer. Sjekk at eksisterende bekreftede bookinger oppfører seg som før.
 6. Klargjør samlet release og nødvendige miljøverdier. Bruker godkjenner publisering. Deretter legges kalenderadresser inn via sikkert oppsett, og funksjonen kontrolleres med reelle kalendere.
@@ -66,7 +84,7 @@ Denne feeden gir per kontrolltidspunktet bare grunnlag for å importere utilgjen
 
 Brukerens eksportadresse svarte HTTP 200 med text/calendar. Adressen og tokenet er utelatt fra dokumentasjon og kode. Fem hendelser ble observert. Én hadde SUMMARY «Reserved» og fire hadde «Airbnb (Not available)». Alle hadde DTSTAMP, DTSTART, DTEND, SUMMARY og UID. DTSTART og DTEND brukte VALUE=DATE. Reservasjonen hadde også DESCRIPTION med lenke til reservasjonen og et telefonrelatert felt. Beskrivelsens innhold er utelatt her.
 
-Dette eksemplet støtter at «Reserved» kan opprette en Airbnb-booking til utfylling, mens «Airbnb (Not available)» behandles som blokkering som må vurderes for speiling. Datoene kommer uten klokkeslett, så bookingens standard innsjekk/utsjekk brukes. DESCRIPTION behandles som upålitelig tekst og vises aldri som rå HTML. Bare nødvendige og validerte reservasjonsopplysninger vurderes importert. Telefonopplysninger inngår ikke i tilgjengelighetseksporten.
+Dette eksemplet støtter at «Reserved» kan opprette en Airbnb-booking ikke registrert, mens «Airbnb (Not available)» behandles som blokkering som må vurderes for speiling. Datoene kommer uten klokkeslett, så bookingens standard innsjekk/utsjekk brukes. DESCRIPTION behandles som upålitelig tekst og vises aldri som rå HTML. Bare nødvendige og validerte reservasjonsopplysninger vurderes importert. Telefonopplysninger inngår ikke i tilgjengelighetseksporten.
 
 Booking.com-avklaringen om kjente faktiske reservasjoner gjenstår. Plattformspesifikk klassifisering baseres på observerte hendelser og kontrolleres med syntetiske eksempler før publisering.
 
@@ -84,4 +102,4 @@ Brukerens skjermbilde bekrefter faktiske Booking.com-reservasjoner. De to viste 
 
 Dette erstatter tidligere åpent spørsmål om faktiske Booking.com-reservasjoner finnes. Feedens tilgjengelighetsperioder kan omfatte mer enn selve oppholdet. Den undersøkte feeden kan derfor ikke alene opprette Booking.com-bookinger med pålitelige inn- og utsjekksdatoer. Årsaken til den lengre perioden er ikke fastslått.
 
-Revidert førsteversjon bruker Airbnb «Reserved» som booking til utfylling og Booking.com-feeden som utilgjengelighet til gjennomgang, med tydelig kilde og uten automatisk tilordnet opphold. Booking.com-reservasjoner registreres manuelt inntil eksportinnstilling for bare reservasjoner eller annen egnet reservasjonskilde er verifisert. Mulig e-postimport vurderes etter undersøkelse av en faktisk bookingbekreftelse. Plattformspesifikk eksport og opprinnelsessporing må håndtere generiske tilbakeførte blokkeringer uten å gjøre dem til nye opphold eller holde dem permanent stengt etter kansellering.
+Revidert førsteversjon bruker Airbnb «Reserved» som booking ikke registrert og Booking.com-feeden som utilgjengelighet til gjennomgang, med tydelig kilde og uten automatisk tilordnet opphold. Booking.com-reservasjoner registreres manuelt inntil eksportinnstilling for bare reservasjoner eller annen egnet reservasjonskilde er verifisert. Mulig e-postimport vurderes etter undersøkelse av en faktisk bookingbekreftelse. Plattformspesifikk eksport og opprinnelsessporing må håndtere generiske tilbakeførte blokkeringer uten å gjøre dem til nye opphold eller holde dem permanent stengt etter kansellering.

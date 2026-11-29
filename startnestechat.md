@@ -1,3 +1,11 @@
+## Gjeldende arbeid 29.11.2026 – Kalenderimport under implementering
+
+Brukeren har prioritert kalenderintegrasjon før Bomservice. Se `kalendersynkronisering.md` på `prep/skv138-calendar-sync` for gjeldende krav og overgang fra direkte Airbnb/Booking.com-synkronisering til SKV138 som nav. Kalenderinnstillinger samler begge importer, egne plattformeksporter og eksisterende Homey-iCal. Vrbo er utenfor omfanget.
+
+Importerte reservasjoner får «Ikke registrert» og en egen gruppe øverst i Bookinger uavhengig av dato og valgt periode, med skillelinje mot registrerte bookinger. Etter «Registrer booking» flyttes bookingen til ordinær datoplassering når serverlagringen er bekreftet. Økonomi og automatiske oppgaver aktiveres ved registrering. Kalenderparser og forhåndsvisning er klargjort med 17 beståtte kontroller i tilgjengelig JavaScript-miljø. Node-kjøring og full integrasjonstest gjenstår. Importinnboks, frontend, serverlagring, planlagt synkronisering, migrering og plattformeksport gjenstår. Kjøremiljøet var utilgjengelig ved denne milepælen. Neste steg er å gjenoppta integrasjonen i kjøremiljøet og kjøre testene med Node. Publisering krever senere klarsignal.
+
+Booking.coms eksportvalg «Kun datoer som er booket» er bekreftet i brukerens skjermbilde. Feed med dette valget skal kontrolleres etter koordinert overgang. Eksisterende feed og Airbnb-feed er undersøkt. Hemmelige adresser og token ligger utenfor dokumentasjon og kode. Bomservice-utkastet beholdes på egen prep-gren for senere arbeid.
+
 ## Gjeldende arbeid 29.11.2026 – Kalendersynkronisering før Bomservice
 
 Brukeren har prioritert import fra Airbnb og Booking.com og tilgjengelighetseksport fra SKV138 før Bomservice. Krav og teknisk gjennomgang ligger i `kalendersynkronisering.md` på `prep/skv138-calendar-sync`. Dokumentasjonen er klargjort. Implementering, migrering, publisering og funksjonell verifisering gjenstår. Neste grunnlag er faktiske ICS-eksempler fra begge plattformer for å skille reservasjoner, blokkeringer og speilede hendelser. Importadresser er hemmelige og skal håndteres i sikkert oppsett.
