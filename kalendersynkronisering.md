@@ -1,3 +1,13 @@
+## Gjeldende arbeid 29.11.2026 – Kalenderlagring og serverendepunkt klargjort
+
+Arbeidsgren er `prep/skv138-calendar-sync`. Kalenderparser/forhåndsvisning er fulgt opp med kryptert lagring av importadresser, en additiv SQL-migrering, lagringsmodul og et autorisert endepunkt for kildeoppsett, status, importinnboks og manuell synkronisering. Innstillinger og synkronisering er avgrenset til samme eierkonto som push. Eksisterende JWT- og tilgangslistekontroll gjenbrukes. Kalenderadressene hentes bare fra de undersøkte Airbnb/Booking.com-endepunktene, med tids- og størrelsesgrense og avvisning av omdirigering.
+
+Importtabellene er separate fra delt state. Importlagring bruker transaksjon, en kortvarig sperre per kilde og kontroll av kildeversjonen etter nettverksinnhenting. Manglende hendelser flagges for gjennomgang. Bookingregistrering kobler hendelsen til bookingen i eksisterende shared-state-transaksjon. En utdatert eller allerede brukt hendelse gir konflikt. Vanlige bookinger uten importkobling krever ingen kalenderdatabasespørringer.
+
+13 nye kontroller av lagringsflyten besto i tilgjengelig JavaScript-miljø med simulerte databasesvar, i tillegg til de 17 tidligere parserkontrollene. Syntaks i servermodulene er kontrollert. Node-spesifikke tester for AES-GCM, URL-validering og HTTP-innhenting er skrevet, men gjenstår å kjøre med Node. Reell PostgreSQL-kontroll, migrering og full apptest gjenstår. Kjøremiljøet var fortsatt utilgjengelig.
+
+Neste del er integrasjon i Kalenderinnstillinger og Bookinger, separate tilgjengelighetsfeeder, kalender/overlapp, automatisk kjøring og importvarsling. Følg kravfilen. Node- og databasekontroll av klargjort serverdel må gjennomføres før publisering. Migreringen er bare lagret i GitHub, og skal først kjøres når releasen er klar og godkjent. Ny serverhemmelighet `SKV138_CALENDAR_ENCRYPTION_KEY` skal være 32 tilfeldige byte kodet som base64 og settes gjennom sikker runtime-konfigurasjon ved release. Behold nøkkelen ved senere deploys, siden den brukes til å dekryptere lagrede kilder. Ingen ekte kalenderadresser, token eller reservasjonsdata er lagt i kildekoden.
+
 ## Gjeldende avklaringer 29.11.2026 – Kalenderinnstillinger og registrering
 
 Kalendersynkronisering prioriteres før Bomservice. All kalenderintegrasjon samles i Innstillinger → Kalenderinnstillinger i én sammenleggbar ramme. Her vises Airbnb-import, Booking.com-import, siste synkronisering/feil, «Synkroniser nå», egne eksportlenker til hver plattform og dagens egen iCal til Homey. Vrbo inngår ikke.

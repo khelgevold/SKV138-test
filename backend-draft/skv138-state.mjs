@@ -3,6 +3,8 @@
 // Required: SKV138_APP_ORIGIN. Optional: NEON_AUTH_AUDIENCE if issued token has aud. Never commit values.
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import pg from "pg";
+import { CalendarImportError } from "./calendar-import.mjs";
+import { linkCalendarBookings } from "./calendar-repository.mjs";
 import { validateSharedState, validateLocations } from "./state-contract.mjs";
 
 let jwks;
@@ -108,6 +110,7 @@ export async function handler(event) {
       await client.query("ROLLBACK");
       return json(409, { error: "Version conflict; reload before saving" });
     }
+    await linkCalendarBookings(client, payload, current.rows[0].payload);
     await client.query(
       "INSERT INTO public.skv138_data_history (data_id, version, payload, saved_by) VALUES ($1,$2,$3::jsonb,$4)",
       ["shared", expectedVersion, JSON.stringify(current.rows[0].payload), userId]
@@ -120,8 +123,18 @@ export async function handler(event) {
     return json(200, saved.rows[0]);
   } catch (error) {
     try { await client.query("ROLLBACK"); } catch {}
+    if (error instanceof CalendarImportError) {
+      return json(409, { error: error.code });
+    }
     // Do not expose SQL errors or configuration details to clients.
     console.error("SKV138 backend error", error);
     return json(500, { error: "Server error" });
   } finally { client.release(); }
+}
+
+// Shared authorization for calendar endpoints. Existing state access checks are reused.
+export { configuration, authenticatedUser, permitted };
+export function configuredDatabasePool() {
+  configuration();
+  return pool;
 }
