@@ -61,3 +61,11 @@ Faktiske ICS-eksempler fra Airbnb og Booking.com er nødvendig for å ferdigstil
 Brukerens oppgitte eksportadresse ble hentet med HTTP 200 og text/calendar. Adressen og tokenet er utelatt fra dokumentasjon og kode. Kalenderen inneholdt 22 hendelser. Samtlige hadde SUMMARY med teksten «CLOSED - Not available». Feltene var DTSTAMP, DTSTART, DTEND, UID, SUMMARY og ORGANIZER. DTSTART og DTEND brukte VALUE=DATE og inneholdt ingen klokkeslett. Ingen gjestenavn, beløp eller eksplisitte reservasjonsdetaljer ble observert.
 
 Denne feeden gir per kontrolltidspunktet bare grunnlag for å importere utilgjengelige perioder. Plattformen som leverer feeden skal lagres som kilde og er alene utilstrekkelig grunnlag for å tilordne utleieplattform til en booking. Brukeren må avklare om kalenderen nå inneholder en faktisk Booking.com-reservasjon eller bare egne/synkroniserte blokkeringer. Dersom en kjent reservasjon også vises med samme generiske tekst, kreves manuell klassifisering eller annen reservasjonskilde før automatisk opprettelse av bookinger kan aktiveres. Ukjente perioder vises til gjennomgang og skal unngå å bli sendt tilbake som varige blokkeringer uten avklaring av opprinnelse og fjerning. Airbnb-eksempel gjenstår.
+
+## Faktisk kontroll av Airbnb-feed 29.11.2026
+
+Brukerens eksportadresse svarte HTTP 200 med text/calendar. Adressen og tokenet er utelatt fra dokumentasjon og kode. Fem hendelser ble observert. Én hadde SUMMARY «Reserved» og fire hadde «Airbnb (Not available)». Alle hadde DTSTAMP, DTSTART, DTEND, SUMMARY og UID. DTSTART og DTEND brukte VALUE=DATE. Reservasjonen hadde også DESCRIPTION med lenke til reservasjonen og et telefonrelatert felt. Beskrivelsens innhold er utelatt her.
+
+Dette eksemplet støtter at «Reserved» kan opprette en Airbnb-booking til utfylling, mens «Airbnb (Not available)» behandles som blokkering som må vurderes for speiling. Datoene kommer uten klokkeslett, så bookingens standard innsjekk/utsjekk brukes. DESCRIPTION behandles som upålitelig tekst og vises aldri som rå HTML. Bare nødvendige og validerte reservasjonsopplysninger vurderes importert. Telefonopplysninger inngår ikke i tilgjengelighetseksporten.
+
+Booking.com-avklaringen om kjente faktiske reservasjoner gjenstår. Plattformspesifikk klassifisering baseres på observerte hendelser og kontrolleres med syntetiske eksempler før publisering.
