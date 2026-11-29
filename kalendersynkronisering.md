@@ -1,0 +1,57 @@
+# Kalendersynkronisering for SKV138
+
+Status 29.11.2026. Brukeren har prioritert denne løsningen foran Bomservice. Krav og teknisk gjennomgang er dokumentert. Implementering og publisering gjenstår. Faktiske Airbnb- og Booking.com-feeder må undersøkes før tolking av reservasjoner og blokkeringer ferdigstilles.
+
+## Bookingflyt
+
+Innstillinger får en sammenleggbar seksjon for kalendersynkronisering med Airbnb og Booking.com som hver sin kilde, siste vellykkede oppdatering, feilmelding, automatisk synkronisering og «Synkroniser nå». Importadresser inneholder adgang til kalenderdata og behandles som hemmeligheter. De lagres på serveren og utelates fra eksport av appdata og logger. En eventuell redigering viser maskert adresse. Bruk autentisert oppsett og servervalidering av støttede HTTPS-verter, omdirigeringer, responstype, tidsgrense og størrelse.
+
+Nye identifiserte reservasjoner får «Til utfylling», plattform, datoer og standard innsjekk/utsjekk dersom kilden bare har datoer. Manglende navn og beløp vises som manglende. Bookingdato settes bare dersom den er kjent. Importtidspunkt lagres separat.
+
+«Til utfylling» vises i Bookinger og kalenderen og blokkerer datoer i overlappskontroll og plattformeksport. Oppholdene inngår først i økonomi, prognoser, beleggstatistikk, oppgaver, varmevarsler, Homey-feed og fremtidig bookingstyrt bomtilgang når brukeren har fylt ut nødvendige felt og bekreftet bookingen. Grensesnittet viser antallet som trenger utfylling og tilbyr åpning i vanlig bookingskjema.
+
+Bekreftelse validerer samme opplysninger som ordinær booking og fullfører lagringen før bruker får kvittering. Bekreftet booking følger vanlig flyt for betaling, kansellering og historikk. Eksisterende bookinger uten nytt statusfelt behandles som vanlige bookinger. «Kommende», «Aktiv» og «Utsjekket» beholdes som tidsbaserte visninger. Betalingsstatus håndteres separat.
+
+## Import og avvik
+
+- Identitet er kilde pluss hendelsens UID. Gjentatt synkronisering er idempotent.
+- Første synkronisering forhåndsviser reservasjoner, blokkeringer og mulige treff mot allerede registrerte bookinger. Brukeren kan koble et treff til eksisterende booking. Lik dato alene gir ingen automatisk sammenslåing.
+- Faktiske feeder må undersøkes for å skille reservasjoner fra manuelt blokkerte netter og speilede hendelser fra andre kalendere. Ukjente hendelser legges til gjennomgang og kan beholdes som en kalenderblokkering. De får ingen økonomi eller automatiske oppgaver.
+- Kjente egne eksport-UID-er gjenkjennes. Kildespesifikk eksport unngår å sende en reservasjon tilbake til opprinnelsesplattformen. Eventuelle omskrevne UID-er og tredjepartsblokkeringer krever gjennomgang. En ukjent blokkering alene skal aldri automatisk bli en bekreftet booking.
+- Endringer i importerte datoer vises med tidligere og nye verdier. Bekreftede bookinger krever gjennomgang før datoene endres. Utfylte navn, beløp, tilvalg og betalingsopplysninger bevares. Overlapp vises som konflikt.
+- En hendelse som forsvinner fra en vellykket innhentet kalender merkes for gjennomgang. Manglende hendelse kan skyldes eksportens tidsvindu. Automatisk sletting eller kansellering utløses ikke av fravær.
+- Nettverksfeil eller ugyldig kalender beholder siste vellykkede data og setter feilstatus.
+- Foreslått startintervall er én time, med manuell synkronisering i tillegg. Ett pushvarsel per ny reservasjon etter lagring. Varsel sendes først fra aktivering og gjentas ikke for samme import. Første innlesing viser samlet resultat fremfor mange historiske varsler. Dette er foreslåtte standardvalg.
+
+## Eksport
+
+Dagens Homey-feed i backend-draft/netlify-functions/skv138-calendar.mjs bruker UTC-klokkeslett avledet fra Europe/Oslo og viser plattform eller Privat. Den skal beholde sin funksjon og eksisterende adresse. Opphold til utfylling utelates fra Homey frem til bekreftelse.
+
+Airbnb og Booking.com får egne beskyttede eksportadresser med generisk tekst «Opptatt», stabile UID-er og datoer med eksklusiv sluttdato. De inkluderer faktiske private opphold, FINN, direktebookinger, relevante importerte reservasjoner og gjennomgåtte blokkeringer. Eksport til Airbnb utelater opprinnelige Airbnb-reservasjoner, og eksport til Booking.com utelater opprinnelige Booking.com-reservasjoner. Dette reduserer tilbakesynkronisering. Full håndtering av speilede hendelser verifiseres med faktiske feeder.
+
+Feedene inneholder bare tilgjengelighet. Gjestenavn, beløp og kontaktinformasjon utelates. Kansellerte opphold ekskluderes. Adresser skal kunne tilbakekalles. Oppdateringsforsinkelser hos plattformene vises i hjelpeteksten uten å love sanntid.
+
+## FINN
+
+FINN-bookinger og private opphold registreres manuelt og inngår i eksport til Airbnb og Booking.com. Oppdatering av FINNs kalender gjøres manuelt. E-postimport og eventuell godkjent FINN-integrasjon vurderes senere.
+
+## Teknisk gjennomgang
+
+Gjeldende backend lagrer delt JSON-state i skv138_data med historikk, transaksjon, radlås og expectedVersion. Appen stopper ved skrivekonflikt. Automatisk synkronisering må utformes slik at et åpent appvindu ikke mister brukerens redigering eller overskriver importerte opplysninger.
+
+Før implementering velges konkret lagringsmodell. Foretrukket vurderingsretning er egne tabeller for kilder og importhendelser og eksplisitt, transaksjonell kobling til booking ved import/bekreftelse. Eventuelle endringer i delt state beholder versjonskontroll, historikk og sikker oppdatering av klienten. Ingen fjerning av eksisterende konfliktbeskyttelse. En synkroniseringslås per kilde og unik UID hindrer parallelle duplikater.
+
+Gjennomgå alle normale innganger som bruker bookingene, inkludert bookingAmounts, årstall, prognose, oppgaver, kalender, overlappskontroll, statistikk, Homey, pushplanlegging og MESK-utleiedekning. Status skal gi samme effekt fra disse inngangene.
+
+## Arbeidsrekkefølge og kontroll
+
+1. Undersøk en faktisk ICS-fil fra hver plattform, med reservasjon og eventuelt blokkert periode. Registrer felt og klassifiseringsregler uten persondata eller hemmelige adresser i GitHub.
+2. Avslutt lagringsmodell og lag bakoverkompatibel migrering. Implementer parser, import, duplikatkontroll og sikker lagring med syntetiske data.
+3. Implementer «Til utfylling», bekreftelse, kalenderblokkering og filtrering i alle beregninger og automatiske handlinger.
+4. Legg til egne eksportfeeder, innstillinger og planlagt synkronisering. Kontroller rundtur med egne hendelser og speilede blokkeringer.
+5. Kontroller dateringer, skuddår, sommertid, eksklusiv sluttdato, gjentatt import, første import, endret dato, avbrutt innhenting, manglende hendelse, eksisterende manuell booking og samtidige lagringer. Sjekk at eksisterende bekreftede bookinger oppfører seg som før.
+6. Klargjør samlet release og nødvendige miljøverdier. Bruker godkjenner publisering. Deretter legges kalenderadresser inn via sikkert oppsett, og funksjonen kontrolleres med reelle kalendere.
+
+## Gjenstående grunnlag
+
+Faktiske ICS-eksempler fra Airbnb og Booking.com er nødvendig for å ferdigstille tolkingen. Private abonnementsadresser skal håndteres i det sikre oppsettet. Netlify trenger først å åpnes når release er klar. Bomservice gjenopptas etter kalenderarbeidet, med tidligere utkast på prep/skv138-bomservice.
