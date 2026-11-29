@@ -55,3 +55,9 @@ Gjennomgå alle normale innganger som bruker bookingene, inkludert bookingAmount
 ## Gjenstående grunnlag
 
 Faktiske ICS-eksempler fra Airbnb og Booking.com er nødvendig for å ferdigstille tolkingen. Private abonnementsadresser skal håndteres i det sikre oppsettet. Netlify trenger først å åpnes når release er klar. Bomservice gjenopptas etter kalenderarbeidet, med tidligere utkast på prep/skv138-bomservice.
+
+## Faktisk kontroll av Booking.com-feed 29.11.2026
+
+Brukerens oppgitte eksportadresse ble hentet med HTTP 200 og text/calendar. Adressen og tokenet er utelatt fra dokumentasjon og kode. Kalenderen inneholdt 22 hendelser. Samtlige hadde SUMMARY med teksten «CLOSED - Not available». Feltene var DTSTAMP, DTSTART, DTEND, UID, SUMMARY og ORGANIZER. DTSTART og DTEND brukte VALUE=DATE og inneholdt ingen klokkeslett. Ingen gjestenavn, beløp eller eksplisitte reservasjonsdetaljer ble observert.
+
+Denne feeden gir per kontrolltidspunktet bare grunnlag for å importere utilgjengelige perioder. Plattformen som leverer feeden skal lagres som kilde og er alene utilstrekkelig grunnlag for å tilordne utleieplattform til en booking. Brukeren må avklare om kalenderen nå inneholder en faktisk Booking.com-reservasjon eller bare egne/synkroniserte blokkeringer. Dersom en kjent reservasjon også vises med samme generiske tekst, kreves manuell klassifisering eller annen reservasjonskilde før automatisk opprettelse av bookinger kan aktiveres. Ukjente perioder vises til gjennomgang og skal unngå å bli sendt tilbake som varige blokkeringer uten avklaring av opprinnelse og fjerning. Airbnb-eksempel gjenstår.
