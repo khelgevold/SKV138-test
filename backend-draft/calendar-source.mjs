@@ -67,7 +67,7 @@ export async function readCalendarSource(source, encodedKey, fetchImpl = fetch) 
   const address = validateCalendarSource(source.platform,
     decryptCalendarSource(source.url_encrypted, encodedKey));
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20_000);
+  const timer = setTimeout(() => controller.abort(), 15_000);
   try {
     const response = await fetchImpl(address, {
       redirect: "error",

@@ -123,3 +123,21 @@ test("Failed sync stores only a bounded error code and never alters events", asy
   assert.deepEqual(client.calls[0].values, ["Airbnb", source.lease_id, "sync_failed"]);
   assert.ok(!client.calls[0].sql.includes("calendar_events"));
 });
+
+test('New manual stays cannot overlap unregistered reservations on the server', async () => {
+  const { validateCalendarConflicts } = await import('./calendar-repository.mjs');
+  const calls = [];
+  const client = { async query(sql) {
+    calls.push(sql);
+    return sql.includes('calendar_sources') ? { rowCount: 1, rows: [{ platform: 'Airbnb' }] } :
+      { rowCount: 1, rows: [{ platform: 'Airbnb', uid: event.uid, start: event.start, end: event.end }] };
+  } };
+  const data = { settings: { checkin: '16:00', checkout: '12:00' }, bookings: [{ id: 99,
+    platform: 'Finn.no', start: event.start, end: event.end }], privateStays: [] };
+  await assert.rejects(validateCalendarConflicts(client, data, { bookings: [], privateStays: [] }),
+    { code: 'calendar_overlap' });
+  assert.match(calls[0], /FOR SHARE/);
+  await validateCalendarConflicts(client, { ...data, bookings: [booking] }, { bookings: [], privateStays: [] });
+  await validateCalendarConflicts(client, { ...data, bookings: [{ id: 99, start: event.end,
+    end: '2026-12-30', checkin: '16:00', checkout: '12:00' }] }, { bookings: [], privateStays: [] });
+});

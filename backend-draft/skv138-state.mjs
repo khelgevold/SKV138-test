@@ -4,7 +4,7 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import pg from "pg";
 import { CalendarImportError } from "./calendar-import.mjs";
-import { linkCalendarBookings } from "./calendar-repository.mjs";
+import { linkCalendarBookings, validateCalendarConflicts } from "./calendar-repository.mjs";
 import { validateSharedState, validateLocations } from "./state-contract.mjs";
 
 let jwks;
@@ -110,6 +110,7 @@ export async function handler(event) {
       await client.query("ROLLBACK");
       return json(409, { error: "Version conflict; reload before saving" });
     }
+    await validateCalendarConflicts(client, payload, current.rows[0].payload);
     await linkCalendarBookings(client, payload, current.rows[0].payload);
     await client.query(
       "INSERT INTO public.skv138_data_history (data_id, version, payload, saved_by) VALUES ($1,$2,$3::jsonb,$4)",

@@ -1,4 +1,5 @@
 import { CalendarImportError } from "./calendar-import.mjs";
+import { reflectedCalendarPeriod } from "./calendar-availability.mjs";
 import { validateCalendarSource, encryptCalendarSource } from "./calendar-source.mjs";
 
 const SOURCE_COLUMNS = "platform,enabled,reservations_only,version,last_attempt_at,last_success_at,last_error";
@@ -49,7 +50,7 @@ export async function acquireCalendarSync(client, platform, leaseId) {
     "UPDATE public.skv138_calendar_sources SET lease_id=$2," +
     "lease_until=now()+interval '2 minutes',last_attempt_at=now() " +
     "WHERE platform=$1 AND enabled=true AND (lease_until IS NULL OR lease_until<now()) " +
-    "RETURNING platform,url_encrypted,reservations_only,version,lease_id",
+    "RETURNING platform,url_encrypted,reservations_only,version,lease_id,last_success_at",
     [platform, leaseId]);
   return result.rows[0] || null;
 }
@@ -67,21 +68,32 @@ export async function completeCalendarSync(client, source, events) {
     const row = current.rows[0];
     if (!row?.enabled || String(row.version) !== String(source.version) ||
         row.lease_id !== source.lease_id) throw new CalendarImportError("source_version_conflict");
+    const published = await client.query(
+      "SELECT uid,starts_on::text AS start,ends_on::text AS end FROM public.skv138_calendar_exports " +
+      "WHERE platform=$1", [source.platform]);
     if (events.length) {
       const records = events.map(event => ({
         uid: event.uid, starts_on: event.start, ends_on: event.end, kind: event.kind,
+        reflected: reflectedCalendarPeriod(event, published.rows),
       }));
       await client.query(
-        "INSERT INTO public.skv138_calendar_events(platform,uid,starts_on,ends_on,kind) " +
-        "SELECT $1,x.uid,x.starts_on::date,x.ends_on::date,x.kind FROM " +
-        "jsonb_to_recordset($2::jsonb) AS x(uid text,starts_on text,ends_on text,kind text) " +
+        "INSERT INTO public.skv138_calendar_events(platform,uid,starts_on,ends_on,kind,reflected,notification_pending) " +
+        "SELECT $1,x.uid,x.starts_on::date,x.ends_on::date,x.kind,x.reflected,($3 AND x.kind='reservation' AND NOT x.reflected) FROM " +
+        "jsonb_to_recordset($2::jsonb) AS x(uid text,starts_on text,ends_on text,kind text,reflected boolean) " +
         "ON CONFLICT(platform,uid) DO UPDATE SET " +
         "revision=skv138_calendar_events.revision+CASE WHEN " +
         "(skv138_calendar_events.starts_on,skv138_calendar_events.ends_on," +
         "skv138_calendar_events.kind,skv138_calendar_events.missing) IS DISTINCT FROM " +
         "(EXCLUDED.starts_on,EXCLUDED.ends_on,EXCLUDED.kind,false) THEN 1 ELSE 0 END," +
         "starts_on=EXCLUDED.starts_on,ends_on=EXCLUDED.ends_on,kind=EXCLUDED.kind," +
-        "missing=false,last_seen_at=now()", [source.platform, JSON.stringify(records)]);
+        "ignored=skv138_calendar_events.ignored AND skv138_calendar_events.starts_on=EXCLUDED.starts_on AND " +
+        "skv138_calendar_events.ends_on=EXCLUDED.ends_on AND skv138_calendar_events.kind=EXCLUDED.kind," +
+        "approved=skv138_calendar_events.approved AND EXCLUDED.kind<>'cancelled' AND " +
+        "skv138_calendar_events.starts_on=EXCLUDED.starts_on AND skv138_calendar_events.ends_on=EXCLUDED.ends_on," +
+        "missing=false,last_seen_at=now(),reflected=EXCLUDED.reflected," +
+        "notification_pending=skv138_calendar_events.notification_pending AND " +
+        "EXCLUDED.kind='reservation' AND NOT EXCLUDED.reflected",
+        [source.platform, JSON.stringify(records), !!source.last_success_at]);
     }
     await client.query(
       "UPDATE public.skv138_calendar_events SET missing=true,revision=revision+1 " +
@@ -113,7 +125,7 @@ export async function failCalendarSync(client, source, code) {
 export async function calendarInbox(client) {
   const result = await client.query(
     "SELECT e.platform,e.uid,e.starts_on::text AS start,e.ends_on::text AS end," +
-    "e.kind,e.revision,e.booking_id,e.missing,e.first_seen_at,e.last_seen_at " +
+    "e.kind,e.revision,e.booking_id,e.missing,e.reflected,e.ignored,e.approved,e.first_seen_at,e.last_seen_at " +
     "FROM public.skv138_calendar_events e JOIN public.skv138_calendar_sources s " +
     "ON s.platform=e.platform WHERE s.enabled=true ORDER BY e.starts_on,e.platform,e.uid");
   return result.rows;
@@ -139,8 +151,9 @@ export async function linkCalendarBookings(client, payload, previous) {
       throw new CalendarImportError("invalid_booking_link");
     }
     const result = await client.query(
-      "SELECT starts_on::text AS start,ends_on::text AS end,kind,revision,booking_id,missing " +
-      "FROM public.skv138_calendar_events WHERE platform=$1 AND uid=$2 FOR UPDATE",
+      "SELECT e.starts_on::text AS start,e.ends_on::text AS end,e.kind,e.revision,e.booking_id,e.missing,e.ignored,e.reflected,e.approved,s.enabled AS source_enabled " +
+      "FROM public.skv138_calendar_events e JOIN public.skv138_calendar_sources s ON s.platform=e.platform " +
+      "WHERE e.platform=$1 AND e.uid=$2 FOR UPDATE OF e",
       [link.platform, link.uid]);
     const event = result.rows[0];
     if (!event) throw new CalendarImportError("calendar_event_changed");
@@ -148,13 +161,64 @@ export async function linkCalendarBookings(client, payload, previous) {
       if (event.booking_id !== String(booking.id)) throw new CalendarImportError("already_registered");
       continue;
     }
-    if (event.kind !== "reservation" || event.missing ||
+    if ((event.kind !== "reservation" && !event.approved) || event.source_enabled === false || event.missing || event.ignored || (event.reflected && !event.approved) ||
         Number(event.revision) !== link.revision || booking.cancelled ||
         booking.platform !== link.platform || booking.start !== event.start || booking.end !== event.end) {
       throw new CalendarImportError("calendar_event_changed");
     }
     await client.query(
-      "UPDATE public.skv138_calendar_events SET booking_id=$3 WHERE platform=$1 AND uid=$2",
+      "UPDATE public.skv138_calendar_events SET booking_id=$3,notification_pending=false WHERE platform=$1 AND uid=$2",
       [link.platform, link.uid, String(booking.id)]);
+  }
+}
+
+// Owner explicitly reviews a feed event. Revisions prevent acting on a stale screen.
+export async function reviewCalendarEvent(client, data) {
+  const { platform, uid, revision, action } = data;
+  if (!['Airbnb', 'Booking.com'].includes(platform) || typeof uid !== 'string' ||
+      !Number.isSafeInteger(revision) || revision < 1 ||
+      !['ignore', 'reservation'].includes(action)) {
+    throw new CalendarImportError('invalid_review');
+  }
+  const result = await client.query(
+    "UPDATE public.skv138_calendar_events SET " +
+    "ignored=CASE WHEN $4='ignore' THEN true ELSE ignored END," +
+    "reflected=CASE WHEN $4='reservation' THEN false ELSE reflected END," +
+    "approved=CASE WHEN $4='reservation' THEN true ELSE approved END," +
+    "notification_pending=false,revision=revision+1 " +
+    "WHERE platform=$1 AND uid=$2 AND revision=$3 AND booking_id IS NULL " +
+    "AND ($4<>'reservation' OR (missing=false AND kind NOT IN ('cancelled'))) RETURNING uid",
+    [platform, uid, revision, action]);
+  if (result.rowCount !== 1) throw new CalendarImportError('calendar_event_changed');
+}
+
+// Lock source rows before event rows, matching the importer lock order.
+export async function validateCalendarConflicts(client, payload, previous) {
+  const candidates = [];
+  for (const [key, kind] of [['bookings', 'rental'], ['privateStays', 'private']]) {
+    for (const stay of payload[key] || []) {
+      if (stay.cancelled) continue;
+      const old = (previous[key] || []).find(item => String(item.id) === String(stay.id));
+      if (old && !old.cancelled && ['start', 'end', 'checkin', 'checkout'].every(field => old[field] === stay[field])) continue;
+      candidates.push({ ...stay, kind });
+    }
+  }
+  if (!candidates.length) return;
+  const sources = await client.query('SELECT platform FROM public.skv138_calendar_sources WHERE enabled=true FOR SHARE');
+  if (!sources.rowCount) return;
+  const pending = await client.query(
+    'SELECT platform,uid,starts_on::text AS start,ends_on::text AS end FROM public.skv138_calendar_events ' +
+    "WHERE booking_id IS NULL AND ignored=false AND (reflected=false OR approved=true) " +
+    "AND (kind IN ('reservation','cancelled') OR approved=true) AND platform=ANY($1::text[])",
+    [sources.rows.map(row => row.platform)]);
+  for (const stay of candidates) {
+    const begin = stay.start + 'T' + (stay.checkin || payload.settings.checkin || '16:00');
+    const end = stay.end + 'T' + (stay.checkout || payload.settings.checkout || '12:00');
+    for (const event of pending.rows) {
+      if (stay.kind === 'rental' && stay.calendarImport?.platform === event.platform && stay.calendarImport?.uid === event.uid) continue;
+      const eventBegin = event.start + 'T' + (payload.settings.checkin || '16:00');
+      const eventEnd = event.end + 'T' + (payload.settings.checkout || '12:00');
+      if (begin < eventEnd && end > eventBegin) throw new CalendarImportError('calendar_overlap');
+    }
   }
 }

@@ -110,6 +110,8 @@ try {
       });
       await bridge.initialize(payload);
       window.__SKV138_TEST_BRIDGE__=bridge;
+      window.__SKV138_CALENDAR_API__=(method,data)=>client.calendar(method,data);
+      window.__SKV138_CALENDAR_PREVIEW__=client.calendarPreview;
       initializePushSettings({authClient:neonLogin.authClient,container:document.querySelector("#skv-push-settings")}).catch(()=>{});
       window.addEventListener("beforeunload", event => {
         const state=bridge.getStatus();

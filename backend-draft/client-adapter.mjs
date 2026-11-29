@@ -1,6 +1,7 @@
 // SKV138 TEST integration adapter — NOT included in V16.23 or deployed.
 // Inject the real Neon Auth client; never put secrets in the browser.
 import { createMigrationPreview, validateSharedState, validateLocations } from "./state-contract.mjs";
+import { previewCalendarImport } from "./calendar-import.mjs";
 import { SKV138_TEST_AUTH_URL } from "./neon-test-config.mjs";
 
 export function createSkv138Client({ authClient, fetchImpl, storage, endpoint = "/.netlify/functions/skv138-state" }) {
@@ -10,7 +11,7 @@ export function createSkv138Client({ authClient, fetchImpl, storage, endpoint = 
   let version = null;
   let saving = false;
 
-  async function request(method, body) {
+  async function request(method, body, requestEndpoint = endpoint) {
     // Always acquire a fresh short-lived JWT. Never persist JWT to localStorage.
     let token = null;
     try {
@@ -45,7 +46,7 @@ export function createSkv138Client({ authClient, fetchImpl, storage, endpoint = 
     if (typeof token !== "string" || !token) throw new Error("TEST_DIAG_TOKEN_MISSING");
     let response;
     try {
-      response = await fetchImpl(endpoint, {
+      response = await fetchImpl(requestEndpoint, {
         method,
         credentials: "omit",
         headers: {
@@ -69,6 +70,7 @@ export function createSkv138Client({ authClient, fetchImpl, storage, endpoint = 
     if (!response.ok) {
       const error = new Error(response.status === 409 ? "Conflict: reload before saving" : (data.error || "Request failed"));
       error.status = response.status;
+      error.code = data.error;
       if (response.status === 401 && typeof data.testDiagnostic === "string" && /^[A-Z_]{2,60}$/.test(data.testDiagnostic)) {
         error.testDiagnostic = data.testDiagnostic;
         if (["iss", "aud", "sub", "exp", "nbf", "iat", "jti", "unknown"].includes(data.testClaim)) error.testClaim = data.testClaim;
@@ -81,6 +83,8 @@ export function createSkv138Client({ authClient, fetchImpl, storage, endpoint = 
 
   return {
     previewImport: () => createMigrationPreview(storage),
+    calendarPreview: previewCalendarImport,
+    calendar: (method = "GET", body) => request(method, body, "/.netlify/functions/skv138-calendar-settings"),
     async load() {
       const data = await request("GET");
       if (!validateSharedState(data.payload) || !validateLocations(data.payload.privateLocations)) {

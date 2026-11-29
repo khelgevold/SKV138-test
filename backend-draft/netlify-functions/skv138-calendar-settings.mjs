@@ -1,9 +1,8 @@
-import { randomUUID } from "node:crypto";
+import { calendarExportToken } from "../calendar-export-auth.mjs";
 import { configuration, authenticatedUser, permitted, configuredDatabasePool } from "../skv138-state.mjs";
 import { CalendarImportError } from "../calendar-import.mjs";
-import { readCalendarSource } from "../calendar-source.mjs";
-import { calendarSourceStatus, saveCalendarSource, acquireCalendarSync,
-  completeCalendarSync, failCalendarSync, calendarInbox } from "../calendar-repository.mjs";
+import { syncCalendarPlatform } from "../calendar-sync.mjs";
+import { calendarSourceStatus, saveCalendarSource, calendarInbox, reviewCalendarEvent } from "../calendar-repository.mjs";
 
 const reply = (statusCode, data) => ({
   statusCode,
@@ -26,7 +25,8 @@ export async function handler(event) {
   try { user = await authenticatedUser(event, issuer); }
   catch { return reply(401, { error: "Invalid authentication" }); }
   if (!user) return reply(401, { error: "Authentication required" });
-  if (!process.env.SKV138_PUSH_OWNER_USER_ID || user !== process.env.SKV138_PUSH_OWNER_USER_ID) {
+  const isOwner = !!process.env.SKV138_PUSH_OWNER_USER_ID && user === process.env.SKV138_PUSH_OWNER_USER_ID;
+  if (event.httpMethod !== "GET" && !isOwner) {
     return reply(403, { error: "Calendar owner required" });
   }
   const client = await configuredDatabasePool().connect().catch(() => null);
@@ -35,6 +35,13 @@ export async function handler(event) {
     if (!(await permitted(client, user))) return reply(403, { error: "Access denied" });
     if (event.httpMethod === "GET") {
       return reply(200, {
+        isOwner,
+        automaticSyncEnabled: process.env.SKV138_CALENDAR_SYNC_ENABLED === "true",
+        exports: isOwner ? Object.fromEntries(['Airbnb', 'Booking.com'].map(target => {
+          const token = calendarExportToken(process.env.SKV138_ICAL_TOKEN, target);
+          return [target, token ? process.env.SKV138_APP_ORIGIN + '/.netlify/functions/skv138-availability?target=' +
+            encodeURIComponent(target) + '&token=' + token : null];
+        })) : {},
         sources: await calendarSourceStatus(client),
         events: await calendarInbox(client),
       });
@@ -52,22 +59,17 @@ export async function handler(event) {
       const source = await saveCalendarSource(client, data, process.env.SKV138_CALENDAR_ENCRYPTION_KEY);
       return reply(200, { source });
     }
+    if (data.action === 'review') {
+      await reviewCalendarEvent(client, { ...data, action: data.decision });
+      return reply(200, { ok: true });
+    }
     if (data.action !== "sync" || !["Airbnb", "Booking.com"].includes(data.platform)) {
       return reply(400, { error: "Invalid action" });
     }
-    const source = await acquireCalendarSync(client, data.platform, randomUUID());
-    if (!source) return reply(409, { error: "Source disabled or busy" });
-    try {
-      const events = await readCalendarSource(source, process.env.SKV138_CALENDAR_ENCRYPTION_KEY);
-      const result = await completeCalendarSync(client, source, events);
-      return reply(200, result);
-    } catch (error) {
-      await failCalendarSync(client, source, error.code);
-      throw error;
-    }
+    return reply(200, await syncCalendarPlatform(client, data.platform));
   } catch (error) {
     if (error instanceof CalendarImportError) {
-      const status = ["source_version_conflict", "calendar_event_changed"].includes(error.code) ? 409 :
+      const status = ["source_version_conflict", "calendar_event_changed", "source_busy"].includes(error.code) ? 409 :
         ["source_unavailable", "sync_failed", "invalid_encrypted_source"].includes(error.code) ? 502 :
         error.code === "encryption_not_configured" ? 503 : 400;
       return reply(status, { error: error.code });

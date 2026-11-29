@@ -1,3 +1,42 @@
+## Gjeldende status 29.11.2026 – Kalenderrelease klargjort
+
+Kalenderintegrasjon er implementert på `prep/skv138-calendar-sync` og lokalt kontrollert. Produksjonsgrenen og databasen er ennå på tidligere godkjent versjon. Kjøremiljøet kom tilbake og er brukt til å fullføre integrasjonen. Bomservice tas etter denne releasen.
+
+Innstillinger → Kalenderinnstillinger samler krypterte importadresser for Airbnb og Booking.com, kildeaktivering, eksportmodusbekreftelse, status, manuell synkronisering, separate SKV138-eksportlenker og eksisterende Homey-lenke. Eierkontoen fra eksisterende pushoppsett administrerer kildene. Andre godkjente brukere kan se importinnboksen og registrere bookinger gjennom vanlig autorisert state-lagring.
+
+Ikke registrerte reservasjoner vises i egen gruppe over filtrene i Bookinger, uavhengig av dato. Tom gruppe skjuler både overskrift og skillelinje. Etter utfylling og bekreftet lagring flyttes oppholdet til riktig datoperiode. Eksisterende bookinger kan kobles til en import. Importinnboksen er separat fra shared state, så uregistrerte opphold utelates fra økonomi, statistikk, oppgaver, varmevarsler, Homey og MESK-utleiedekning. De vises i kalenderen, blokkerer overlapp og inngår i plattformeksport. Serveren kontrollerer også overlapp mot uregistrerte reservasjoner ved nye og endrede opphold. Utleie kan registreres med én natt, med tidligere standardforslag beholdt.
+
+Plattformeksportene deler bare opptatte netter med stabile UID-er. En reservasjon sendes til andre plattformer og utelates fra opprinnelsesplattformens eksport. Eksportloggen gjør at mulige speilinger og sammenslåtte tilbakeførte perioder krever gjennomgang. Manglende og kansellerte uregistrerte hendelser holder datoene blokkert frem til gjennomgang. Endringer i allerede registrerte opphold varsles i Bookinger og endrer ikke oppholdet automatisk. Gamle koblinger beholdes for å unngå gjenimport av slettede/kansellerte bookinger.
+
+Automatisk innhenting er klargjort hver time, med Airbnb på minutt 7 og Booking.com på minutt 37. `SKV138_CALENDAR_SYNC_ENABLED=true` aktiverer dette. Funksjonene er forskjøvet og har korte tidsgrenser og tidsbudsjett for push. Kildebryterne må også være aktivert. Første import sender ingen gamle bookingvarsler. Senere nye reservasjoner bruker eksisterende pushabonnement, ett sendeforsøk per kilde/UID, og åpner Bookinger ved trykk. Manuell synkronisering bruker samme lagring og låsing som automatisk innhenting.
+
+### Kontroller som er bestått
+
+- `npm test` med 87 tester, inkludert 44 kalendertester.
+- Produksjonsbygget med syntetisk upstream og faktisk offentlig app-origin. Samme-origin autentisering og nye klientmetoder er med i bygget. Genererte upstream-verdier er ikke endret i kildekoden.
+- Modullasting av alle aktuelle Netlify-funksjoner og `git diff --check`.
+- Lokal PostgreSQL-motor via PGlite med migrering, versjonssjekk, gjentatt import, kobling, endrede datoer, manglende hendelser og manuell klassifisering.
+- Signerte syntetiske JWT-er og lokal HTTPS/JWKS mot faktiske serverhandlere, inkludert eier/annen godkjent bruker, kryptert lagring, registreringstransaksjon, avvisning av foreldet eller dobbel registrering og plattformavgrensede eksporttoken.
+- Faktisk app-HTML i jsdom med gruppeplassering, filtre, tom skillelinje, økonomi før/etter registrering, én natt, ny redigering og venting på serverbekreftelse.
+- Innhenting og push med syntetiske feeder og simulert pushleveranse mot lokal PostgreSQL. Første import er stille, ny UID varsles én gang, gjentatt innhenting lager ingen ny varsling og leverandørfeil beholder siste snapshot.
+
+Kontrollene er lokale med eksempeldata. Faktisk Netlify-kjøring, Neon PROD, pushmottak, oppdatert Booking.com-feed etter modusbytte og iPhone-visning gjenstår etter publisering.
+
+### Nødvendige handlinger før publisering
+
+1. Brukeren kjører hele `backend-draft/calendar-migration-prod.sql` i Neon PROD som databaseeier. Migreringen legger til tre tabeller og runtime-rettigheter og kan kjøres igjen. Den endrer ingen eksisterende bookingdata. Appen forblir på gammel release inntil publisering. Bekreft kjøringen før ny kode tas i bruk.
+2. Sett `SKV138_CALENDAR_ENCRYPTION_KEY` som hemmelig runtime-verdi i Netlify PROD. Verdien skal være 32 tilfeldige byte kodet som base64, og må beholdes på senere deploys. Opprett og overfør gjennom sikker innstillingsflyt. Ikke legg den i chat eller GitHub. Sett `SKV138_CALENDAR_SYNC_ENABLED=true`. Eksisterende database-, auth-, iCal- og pushverdier gjenbrukes.
+3. Brukeren gir klarsignal til én samlet PROD-publisering. Ta med bare klargjort kalenderkode og dokumentasjon. Den genererte nettleserpakken lages av eksisterende produksjonsbyggekommando.
+4. Kontroller innlogging og gamle bookinger. Sett opp importadresser fra eierkontoen. Første innlesing gir en gjennomgang av eksisterende opphold som kan kobles til importene.
+
+### Overgang av plattformkoblinger
+
+SKV138 blir navet. Behold dagens direkte synkronisering og Booking.coms eksport av bookede og stengte datoer til de nye SKV138-feedene er tilgjengelige og riktige opptatte perioder kan kontrolleres. Nye eksportlenker legges hos begge plattformer. Verifiser FINN/private opphold fra eksisterende SKV138-data og Airbnb-opphold før direkte Airbnb/Booking.com-koblinger fjernes. Endre deretter Booking.com til «Kun datoer som er booket», bekreft dette i Kalenderinnstillinger og hent feeden på nytt. Kontroller særlig en kjent reservasjon som tidligere var slått sammen med stengte netter. Vrbo inngår ikke. Hold gamle koblingsopplysninger tilgjengelige under overgangen slik at oppsettet kan gjenopprettes ved behov.
+
+Eksisterende Homey-adresse og dens klokkeslettformat er beholdt. Kalenderadressene fra samtalen er ikke lagt i GitHub eller fylt inn i produksjonsdatabasen. Publisering og plattformomlegging gjenstår.
+
+Tidligere notater nedenfor er historikk der de avviker fra denne statusen.
+
 ## Gjeldende arbeid 29.11.2026 – Kalenderlagring og serverendepunkt klargjort
 
 Arbeidsgren er `prep/skv138-calendar-sync`. Kalenderparser/forhåndsvisning er fulgt opp med kryptert lagring av importadresser, en additiv SQL-migrering, lagringsmodul og et autorisert endepunkt for kildeoppsett, status, importinnboks og manuell synkronisering. Innstillinger og synkronisering er avgrenset til samme eierkonto som push. Eksisterende JWT- og tilgangslistekontroll gjenbrukes. Kalenderadressene hentes bare fra de undersøkte Airbnb/Booking.com-endepunktene, med tids- og størrelsesgrense og avvisning av omdirigering.
