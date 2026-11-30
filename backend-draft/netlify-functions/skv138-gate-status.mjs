@@ -49,12 +49,21 @@ export async function handler(event) {
       client = await configuredDatabasePool().connect();
       const result = await client.query(
         `INSERT INTO public.skv138_gate_status AS status
-          (singleton, battery_percent, cell_signal_strength, external_power)
-          VALUES (true, $1, $2, $3)
+          (singleton, battery_percent, cell_signal_strength, external_power, unplugged_since, low_battery_since)
+          VALUES (true, $1, $2, $3,
+            CASE WHEN $3 IS FALSE THEN now() END,
+            CASE WHEN $1 < 20 THEN now() END)
           ON CONFLICT (singleton) DO UPDATE SET
             battery_percent = EXCLUDED.battery_percent,
             cell_signal_strength = EXCLUDED.cell_signal_strength,
             external_power = EXCLUDED.external_power,
+            unplugged_since = CASE
+              WHEN EXCLUDED.external_power IS TRUE THEN NULL
+              WHEN EXCLUDED.external_power IS FALSE THEN COALESCE(status.unplugged_since, EXCLUDED.unplugged_since)
+              ELSE status.unplugged_since
+            END,
+            low_battery_since = CASE WHEN EXCLUDED.battery_percent < 20
+              THEN COALESCE(status.low_battery_since, EXCLUDED.low_battery_since) END,
             received_at = EXCLUDED.received_at
           WHERE status.received_at <= EXCLUDED.received_at - interval '30 seconds'
           RETURNING received_at`,
