@@ -96,7 +96,12 @@
         battery.textContent = reading.batteryPercent + ' %';
         power.textContent = reading.externalPower === true
           ? 'Tilkoblet' : reading.externalPower === false ? 'Frakoblet' : 'Ukjent';
-        signal.textContent = reading.cellSignalStrength === null ? 'Ukjent' : String(reading.cellSignalStrength);
+        const dbm = reading.cellSignalStrength;
+        signal.textContent = dbm == null ? 'Ukjent' : dbm >= -85 ? 'God' : dbm >= -105 ? 'Middels' : 'Svak';
+        signal.title = dbm == null ? '' : dbm + ' dBm';
+        battery.closest('.gate-metric').dataset.level = !reading.fresh ? 'warn' : reading.batteryPercent < 20 ? 'bad' : reading.batteryPercent < 40 ? 'warn' : 'good';
+        power.closest('.gate-metric').dataset.level = !reading.fresh ? 'warn' : reading.externalPower === true ? 'good' : reading.externalPower === false ? 'bad' : 'warn';
+        signal.closest('.gate-metric').dataset.level = !reading.fresh || dbm == null ? 'warn' : dbm >= -85 ? 'good' : dbm >= -105 ? 'warn' : 'bad';
       } catch (error) {
         details.hidden = true;
         summary.textContent = error.status === 401 || error.status === 403
@@ -115,4 +120,60 @@
     else clearTimeout(timer);
   });
   button.addEventListener('click', () => void update(true));
+})();
+
+(() => {
+  const panel=document.getElementById('skvGateSettings');
+  const api=window.parent.__SKV138_GATE_OPEN_API__;
+  if (!panel || typeof api!=='function') return;
+  const button=panel.querySelector('[data-gate-open]');
+  const status=panel.querySelector('[data-gate-open-status]');
+  const log=panel.querySelector('[data-gate-open-log]');
+  const count=panel.querySelector('[data-gate-open-count]');
+  const more=panel.querySelector('[data-gate-open-more]');
+  const fmt=new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',dateStyle:'short',timeStyle:'short'});
+  const labels={requested:'Forespurt',call_started:'Anrop startet',failed:'Feilet',unconfirmed:'Ubekreftet'};
+  let busy=false, expanded=false, timer, rows=[];
+  function render(){
+    log.replaceChildren();
+    for(const entry of rows.slice(0,expanded?100:2)){
+      const p=document.createElement('p');
+      p.textContent=fmt.format(new Date(entry.requested_at))+' · '+(entry.source==='admin'?'Admin':'Gjest')+' · '+(labels[entry.status]||'Ukjent');
+      log.append(p);
+    }
+    if(!rows.length)log.textContent='Ingen forespørsler registrert.';
+    more.hidden=rows.length<=2;
+    more.textContent=expanded?'Vis mindre':'Vis hele bomloggen';
+  }
+  async function refresh(start=false){
+    clearTimeout(timer);
+    if(busy)return;
+    busy=true;button.disabled=true;
+    let enabled=false;
+    try{
+      if(start){
+        status.textContent='Sender åpneforespørsel …';
+        try{await api('POST',{action:'start'});}
+        catch(e){status.textContent=e.status===429?'Vent minst 30 sekunder mellom forespørsler.':'Åpneforespørselen kunne ikke bekreftes. Ikke gjenta automatisk.';}
+      }
+      const result=await api('GET');
+      rows=result.requests||[];
+      count.textContent='Forespørsler i dag: '+result.today;
+      render();
+      const last=rows[0];
+      const cooling=last&&Date.now()-Date.parse(last.requested_at)<30000;
+      enabled=result.configured&&!cooling;
+      if(!result.configured)status.textContent='Åpnemakroen er ikke konfigurert.';
+      else if(last)status.textContent=labels[last.status]+(last.status==='call_started'?' – bommens fysiske posisjon er ukjent.':'');
+      else status.textContent='Klar til åpneforespørsel.';
+    }catch{status.textContent='Kunne ikke hente bomloggen. Åpning er deaktivert.';}
+    finally{
+      busy=false;button.disabled=!enabled;
+      if(panel.open)timer=setTimeout(()=>void refresh(),5000);
+    }
+  }
+  more.addEventListener('click',()=>{expanded=!expanded;render();});
+  button.addEventListener('click',()=>void refresh(true));
+  panel.addEventListener('toggle',()=>{if(panel.open)void refresh();else clearTimeout(timer);});
+  if(panel.open)void refresh();
 })();
