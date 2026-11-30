@@ -88,15 +88,21 @@
         const { status: reading } = await phoneApi();
         details.hidden = !reading;
         if (!reading) {
+          summary.style.color = '';
           summary.textContent = 'Venter på første status fra telefonen.';
           return;
         }
         const time = formatTime.format(Date.parse(reading.receivedAt));
-        summary.textContent = reading.fresh ? 'Sist mottatt ' + time : 'Ingen fersk status. Sist mottatt ' + time;
+        summary.textContent = (reading.fresh ? '● Tilkoblet · Sist mottatt ' : '● Ingen fersk kontakt · Sist mottatt ') + time;
+        summary.style.color = reading.fresh ? '#55b980' : '#ed7773';
         battery.textContent = reading.batteryPercent + ' %';
         power.textContent = reading.externalPower === true
           ? 'Tilkoblet' : reading.externalPower === false ? 'Frakoblet' : 'Ukjent';
         const dbm = reading.cellSignalStrength;
+        const fill = phone.querySelector('[data-battery-fill]');
+        if (fill) fill.setAttribute('width', String(Math.max(0, Math.min(12, Number(reading.batteryPercent) * .12 || 0))));
+        const bars = dbm == null ? 0 : dbm >= -85 ? 4 : dbm >= -105 ? 2 : 1;
+        phone.querySelectorAll('[data-signal-bar]').forEach((bar,i)=>bar.classList.toggle('filled',i<bars));
         signal.textContent = dbm == null ? 'Ukjent' : dbm >= -85 ? 'God' : dbm >= -105 ? 'Middels' : 'Svak';
         signal.title = dbm == null ? '' : dbm + ' dBm';
         battery.closest('.gate-metric').dataset.level = !reading.fresh ? 'warn' : reading.batteryPercent < 20 ? 'bad' : reading.batteryPercent < 40 ? 'warn' : 'good';
@@ -104,6 +110,7 @@
         signal.closest('.gate-metric').dataset.level = !reading.fresh || dbm == null ? 'warn' : dbm >= -85 ? 'good' : dbm >= -105 ? 'warn' : 'bad';
       } catch (error) {
         details.hidden = true;
+        summary.style.color = '';
         summary.textContent = error.status === 401 || error.status === 403
           ? 'Telefonstatus krever innlogging som eier.'
           : 'Kunne ikke hente telefonstatus.';
