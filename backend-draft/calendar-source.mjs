@@ -10,8 +10,9 @@ export function validateCalendarSource(platform, address) {
   let url;
   try { url = new URL(address); }
   catch { throw new CalendarImportError("invalid_source"); }
+  const norwegianAirbnb = ["www.airbnb.no", "airbnb.no"].includes(url.hostname);
   const airbnb = platform === "Airbnb" &&
-    ["www.airbnb.com", "airbnb.com"].includes(url.hostname) &&
+    (norwegianAirbnb || ["www.airbnb.com", "airbnb.com"].includes(url.hostname)) &&
     /^\/calendar\/ical\/\d+\.ics$/.test(url.pathname);
   const booking = platform === "Booking.com" &&
     url.hostname === "ical.booking.com" && url.pathname === "/v1/export";
@@ -20,6 +21,7 @@ export function validateCalendarSource(platform, address) {
       !url.searchParams.get("t") || url.searchParams.getAll("t").length !== 1) {
     throw new CalendarImportError("invalid_source");
   }
+  if (airbnb && norwegianAirbnb) url.hostname = "www.airbnb.com";
   return url.href;
 }
 
