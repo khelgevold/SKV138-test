@@ -140,7 +140,7 @@
   const more=panel.querySelector('[data-gate-open-more]');
   const fmt=new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',dateStyle:'short',timeStyle:'short'});
   const labels={requested:'Forespurt',call_started:'Anrop startet',failed:'Feilet',unconfirmed:'Ubekreftet'};
-  let busy=false, expanded=false, timer, rows=[], sendError='', queued=false;
+  let busy=false, expanded=false, timer, rows=[], sendError='', queued=false, configured=false, healthy=false, countdown;
   function render(){
     log.replaceChildren();
     for(const entry of rows.slice(0,expanded?100:2)){
@@ -168,19 +168,28 @@
       count.textContent='Forespørsler i dag: '+result.today;
       render();
       const last=rows[0];
+      configured=result.configured; healthy=true;
       const cooling=last&&Date.now()-Date.parse(last.requested_at)<30000;
       enabled=result.configured&&!cooling;
       if(!result.configured)status.textContent='Åpnemakroen er ikke konfigurert.';
       else if(sendError)status.textContent=sendError;
       else if(last)status.textContent=labels[last.status]+(last.status==='call_started'?' – bommens fysiske posisjon er ukjent.':'');
       else status.textContent='Klar til åpneforespørsel.';
-    }catch{status.textContent='Kunne ikke hente bomloggen. Åpning er deaktivert.';}
+    }catch{healthy=false;status.textContent='Kunne ikke hente bomloggen. Åpning er deaktivert.';}
     finally{
       busy=false;button.disabled=!enabled;
       if(queued){queued=false;if(enabled&&panel.open){void refresh(true);return;}}
       if(panel.open)timer=setTimeout(()=>void refresh(),5000);
     }
   }
+  function tick(){
+    const remaining=rows[0]?Math.max(0,Math.ceil((Date.parse(rows[0].requested_at)+30000-Date.now())/1000)):0;
+    button.textContent=remaining?'Vent '+remaining+' sekunder':'Test åpnekommando';
+    if(remaining)button.disabled=true;
+    else if(!busy&&healthy&&configured)button.disabled=false;
+  }
+  panel.addEventListener('toggle',()=>{clearInterval(countdown);if(panel.open){tick();countdown=setInterval(tick,1000);}});
+  if(panel.open)countdown=setInterval(tick,1000);
   more.addEventListener('click',()=>{expanded=!expanded;render();});
   button.addEventListener('click',()=>void refresh(true));
   panel.addEventListener('toggle',()=>{if(panel.open)void refresh();else clearTimeout(timer);});
