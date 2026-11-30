@@ -56,7 +56,8 @@ Registrer telefonmodell, Android-versjon og MacroDroid-versjon. Bruk en separat 
 - Alle testene hittil gikk over mobildata. Telefonen var ikke koblet til Wi-Fi. Mobildata er dermed bekreftet også etter 30 minutter på lading med låst skjerm.
 - Etter omstart over mobildata. Safari på iPhone svarte «OK» kl. 09.16 før første opplåsing. Brukeren fant testlinjen i MacroDroids User Log med samme klokkeslett etter å ha låst opp. Tidspunktene er sammenlignet på minuttnivå.
 - Brukeren har brukt telefonen til SMS-basert bomåpning i omtrent seks måneder mens den har stått på lading. Sammen med mottakstesten etter 30 minutter gir dette grunnlag for å gå videre uten å vente på en separat overnattingstest. Langtidstest av nettfunksjonen kan kjøres parallelt senere.
-- Svar fra Android til SKV138 er neste test. Wi-Fi og nettbytte kan testes separat dersom Wi-Fi skal brukes i drift.
+- Utgående HTTPS over mobildata med låst skjerm er bekreftet. Webhook fra iPhone utløste testmakroen. MacroDroid hentet den offentlige SKV138-manifestfilen og logget HTTP 200. Den eksisterende bommakroen ble ikke endret.
+- En serverbekreftelse med unik test-ID gjenstår. SKV138 må opprette en kortlivet test-ID, sende den med forespørselen og registrere mottakstidspunktet når testmakroen returnerer samme ID til et autentisert testendepunkt. En forespørsel om manifestfilen gir bare lokal bekreftelse. Wi-Fi og nettbytte kan testes separat dersom Wi-Fi skal brukes i drift.
 
 ### Første testøkt
 
