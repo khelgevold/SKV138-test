@@ -1,6 +1,6 @@
 # Bomservice for SKV138
 
-Status 30.11.2026. Utkastet er klart for gjennomgang. Fase 0 venter på tilgang til bomtelefonen. Implementering og publisering følger etter test og avklaring av resultatene.
+Status 30.11.2026. Utkastet er klart for gjennomgang. Fase 0 er i gang. Implementering og publisering følger etter test og avklaring av resultatene.
 
 ## Mål og rammer
 
@@ -47,6 +47,12 @@ Registrer telefonmodell, Android-versjon og MacroDroid-versjon. Bruk en separat 
 | Omstart | Kontroller før første opplåsing og igjen etter opplåsing. Dokumenter eventuell nødvendig manuell handling. |
 | Lading og bakgrunn | Hvilke statusfelt som er tilgjengelige. Gjennomgå batterioptimalisering, oppstart, bakgrunnsaktivitet og strømsparing på denne modellen. |
 | Forbruk | Sjekk faktisk Netlify- og Neon-abonnement og anslå funksjonskjøring. Vurder om hyppige statusoppdateringer holder Neon aktiv, og velg lagringsmåte og intervaller deretter. |
+
+### Testresultater 30.11.2026
+
+- Ulåst Android-telefon. Forespørselen fra nettleseren på Android ga «OK», og testmakroen skrev en ny linje i User Log.
+- Låst Android-telefon med avslått skjerm. Forespørselen fra Safari på iPhone ga en ny linje i User Log. Dette bekrefter mottak og kjøring av testmakroen med låst skjerm.
+- Svar fra Android til SKV138, lengre inaktivitet, nettbytte og omstart gjenstår.
 
 ### Første testøkt
 
