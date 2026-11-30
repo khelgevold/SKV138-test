@@ -1,6 +1,6 @@
 # Bomservice for SKV138
 
-Status 26.11.2026. Utkast til gjennomgang før godkjenning av utviklingsplanen. Fase 0 er planlagt. Bomservice er ikke implementert.
+Status 30.11.2026. Utkastet er klart for gjennomgang. Fase 0 venter på tilgang til bomtelefonen. Implementering og publisering følger etter test og avklaring av resultatene.
 
 ## Mål og rammer
 
@@ -31,7 +31,7 @@ Admin kan åpne fra SKV138 uavhengig av booking. Autorisasjon kontrolleres på s
 
 ## Gjeste-API og reserve
 
-I en senere release kan gjesteportalen vise «OPEN GATE» uten innlogging eller personlig lenke, forutsatt at dette er forenlig med grunneiers tilgangsregler. Serveren verifiserer gjestebryteren og minst én gyldig, ikke-kansellert privat- eller utleiebooking ved hver forespørsel. Vinduet er fra kl. 00.00 på ankomstdagen til kl. 00.00 dagen etter utsjekkdagen, med sluttidspunktet ekskludert, i Europe/Oslo. API-et avviser åpning når bookingstatus ikke kan verifiseres og returnerer ingen bookingdetaljer. Admin kan slå av gjestetilgangen umiddelbart. API-et må begrense automatisert misbruk.
+I en senere release kan gjesteportalen vise «OPEN GATE» uten innlogging eller personlig lenke, forutsatt at dette er forenlig med grunneiers tilgangsregler. Serveren verifiserer gjestebryteren og minst ett gyldig privatopphold eller én registrert, ikke-kansellert utleiebooking ved hver forespørsel. Uregistrerte kalenderimporter og rene tilgjengelighetsblokker gir ingen bomtilgang. Vinduet er fra kl. 00.00 på ankomstdagen til kl. 00.00 dagen etter utsjekkdagen, med sluttidspunktet ekskludert, i Europe/Oslo. API-et avviser åpning når bookingstatus ikke kan verifiseres og returnerer ingen bookingdetaljer. Admin kan slå av gjestetilgangen umiddelbart. API-et må begrense automatisert misbruk.
 
 Reserve i ankomstinformasjonen er eksisterende SMS og kontakt med administrator. Reservenummeret på bommen settes mellom disse bare hvis grunneier godkjenner ordinær bruk. Dersom det er et nødnummer, holdes det utenfor den ordinære rekkefølgen. Eventuell bookingbegrensning av gjestenes SMS-kode vurderes separat. Dagens SMS-reserve og kameratens uavhengige tilgang er førende for den avklaringen.
 
@@ -47,6 +47,13 @@ Registrer telefonmodell, Android-versjon og MacroDroid-versjon. Bruk en separat 
 | Omstart | Kontroller før første opplåsing og igjen etter opplåsing. Dokumenter eventuell nødvendig manuell handling. |
 | Lading og bakgrunn | Hvilke statusfelt som er tilgjengelige. Gjennomgå batterioptimalisering, oppstart, bakgrunnsaktivitet og strømsparing på denne modellen. |
 | Forbruk | Sjekk faktisk Netlify- og Neon-abonnement og anslå funksjonskjøring. Vurder om hyppige statusoppdateringer holder Neon aktiv, og velg lagringsmåte og intervaller deretter. |
+
+### Første testøkt
+
+1. Registrer telefonmodell, Android-versjon og MacroDroid-versjon. Sjekk om telefonen vanligvis bruker både Wi-Fi og mobildata.
+2. Bruk en separat testmakro som bare bekrefter en teknisk testforespørsel. Start med én test mens telefonen er våken og én med låst skjerm. Kontroller at begge svarene kan knyttes til riktig forespørsel og at ingen anrop startes.
+3. Gjenta etter lengre inaktivitet og på hvert nett. Ta omstartstesten til slutt når telefonen er fysisk tilgjengelig for opplåsing og det passer for dagens SMS-tjeneste.
+4. Dokumenter hvilke statusfelt som kan leses og hvordan telefonen henter seg inn. Bruk resultatet og faktisk abonnement til å velge intervall og lagring.
 
 Fase 0 er gjennomført når testene er dokumentert og vi har valgt intervaller og akseptert eventuell begrensning før første opplåsing. Modellspesifikke innstillinger og hvilke statusfelt som kan brukes i første release står åpne frem til testen. Grunneiers avklaringer gjelder gjestereleasen og reservenummeret.
 
