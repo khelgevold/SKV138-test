@@ -88,15 +88,21 @@
         const { status: reading } = await phoneApi();
         details.hidden = !reading;
         if (!reading) {
+          summary.style.color = '';
           summary.textContent = 'Venter på første status fra telefonen.';
           return;
         }
         const time = formatTime.format(Date.parse(reading.receivedAt));
-        summary.textContent = reading.fresh ? 'Sist mottatt ' + time : 'Ingen fersk status. Sist mottatt ' + time;
+        summary.textContent = (reading.fresh ? '● Tilkoblet · Sist mottatt ' : '● Ingen fersk kontakt · Sist mottatt ') + time;
+        summary.style.color = reading.fresh ? '#55b980' : '#ed7773';
         battery.textContent = reading.batteryPercent + ' %';
         power.textContent = reading.externalPower === true
           ? 'Tilkoblet' : reading.externalPower === false ? 'Frakoblet' : 'Ukjent';
         const dbm = reading.cellSignalStrength;
+        const fill = phone.querySelector('[data-battery-fill]');
+        if (fill) fill.setAttribute('width', String(Math.max(0, Math.min(12, Number(reading.batteryPercent) * .12 || 0))));
+        const bars = dbm == null ? 0 : dbm >= -85 ? 4 : dbm >= -105 ? 2 : 1;
+        phone.querySelectorAll('[data-signal-bar]').forEach((bar,i)=>bar.classList.toggle('filled',i<bars));
         signal.textContent = dbm == null ? 'Ukjent' : dbm >= -85 ? 'God' : dbm >= -105 ? 'Middels' : 'Svak';
         signal.title = dbm == null ? '' : dbm + ' dBm';
         battery.closest('.gate-metric').dataset.level = !reading.fresh ? 'warn' : reading.batteryPercent < 20 ? 'bad' : reading.batteryPercent < 40 ? 'warn' : 'good';
@@ -104,6 +110,7 @@
         signal.closest('.gate-metric').dataset.level = !reading.fresh || dbm == null ? 'warn' : dbm >= -85 ? 'good' : dbm >= -105 ? 'warn' : 'bad';
       } catch (error) {
         details.hidden = true;
+        summary.style.color = '';
         summary.textContent = error.status === 401 || error.status === 403
           ? 'Telefonstatus krever innlogging som eier.'
           : 'Kunne ikke hente telefonstatus.';
@@ -133,7 +140,7 @@
   const more=panel.querySelector('[data-gate-open-more]');
   const fmt=new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',dateStyle:'short',timeStyle:'short'});
   const labels={requested:'Forespurt',call_started:'Anrop startet',failed:'Feilet',unconfirmed:'Ubekreftet'};
-  let busy=false, expanded=false, timer, rows=[], sendError='', queued=false;
+  let busy=false, expanded=false, timer, rows=[], sendError='', queued=false, configured=false, healthy=false, countdown;
   function render(){
     log.replaceChildren();
     for(const entry of rows.slice(0,expanded?100:2)){
@@ -161,19 +168,32 @@
       count.textContent='Forespørsler i dag: '+result.today;
       render();
       const last=rows[0];
-      const cooling=last&&Date.now()-Date.parse(last.requested_at)<30000;
+      configured=result.configured; healthy=true;
+      const cooling=remainingSeconds()>0;
       enabled=result.configured&&!cooling;
       if(!result.configured)status.textContent='Åpnemakroen er ikke konfigurert.';
       else if(sendError)status.textContent=sendError;
       else if(last)status.textContent=labels[last.status]+(last.status==='call_started'?' – bommens fysiske posisjon er ukjent.':'');
       else status.textContent='Klar til åpneforespørsel.';
-    }catch{status.textContent='Kunne ikke hente bomloggen. Åpning er deaktivert.';}
+    }catch{healthy=false;status.textContent='Kunne ikke hente bomloggen. Åpning er deaktivert.';}
     finally{
       busy=false;button.disabled=!enabled;
       if(queued){queued=false;if(enabled&&panel.open){void refresh(true);return;}}
       if(panel.open)timer=setTimeout(()=>void refresh(),5000);
     }
   }
+  function remainingSeconds(){
+    const latest=Math.max(0,...rows.map(r=>Math.max(Date.parse(r.requested_at)||0,Date.parse(r.claimed_at)||0)));
+    return Math.max(0,Math.ceil((latest+30000-Date.now())/1000));
+  }
+  function tick(){
+    const remaining=remainingSeconds();
+    button.textContent=remaining?'Vent '+remaining+' sekunder':'Åpne bom';
+    if(remaining)button.disabled=true;
+    else if(!busy&&healthy&&configured)button.disabled=false;
+  }
+  panel.addEventListener('toggle',()=>{clearInterval(countdown);if(panel.open){tick();countdown=setInterval(tick,1000);}});
+  if(panel.open)countdown=setInterval(tick,1000);
   more.addEventListener('click',()=>{expanded=!expanded;render();});
   button.addEventListener('click',()=>void refresh(true));
   panel.addEventListener('toggle',()=>{if(panel.open)void refresh();else clearTimeout(timer);});
