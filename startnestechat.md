@@ -2,7 +2,7 @@
 
 SKV138 bruker GitHub `khelgevold/SKV138-test`, produksjonsgren `release/skv138-prod`, Netlify, Neon og Better Auth. Kun PROD er aktivt på https://skv138.helgevold.no/. Bruk prep-gren for kode og innhent klarsignal før deploy.
 
-Kalenderimport og plattformspesifikk iCal-eksport er publisert. Automatisk import er konfigurert hvert minutt :07 (Airbnb) og :37 (Booking.com) per time når aktivert. Kontroller i praksis at en privat testbooking blokkeres på begge plattformer og at sletting i SKV138 frigjør datoene ved neste innhenting. Plattformreservasjoner kanselleres hos kilden. FINN håndteres manuelt. Vrbo er utenfor omfanget.
+Kalenderimport og plattformspesifikk iCal-eksport er publisert. Automatisk import er konfigurert hvert minutt :07 (Airbnb) og :37 (Booking.com) per time når aktivert. Brukeren har bekreftet at et privat opphold i SKV138 sperrer datoene hos både Booking.com og Airbnb. Det gjenstår å bekrefte at sletting i SKV138 frigjør datoene ved neste innhenting. Plattformreservasjoner kanselleres hos kilden. FINN håndteres manuelt. Vrbo er utenfor omfanget.
 
 Bomtelefonens automatiske status, manuell toveistest i Safari, push ved kontaktbrudd og gjenoppretting og push ved ladebrudd er bekreftet i PROD. Lade- og batterivarsler er publisert i `f440e92`. Batterivarselet under 20 % er bare verifisert med simulerte data. Det sendes ett varsel per ladebrudd etter 15 minutter og ett per periode under 20 %. Toveistesten viste tidligere eiermelding i en annen visning, årsaken er uavklart.
 
