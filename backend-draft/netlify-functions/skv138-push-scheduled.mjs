@@ -3,6 +3,7 @@
 import pg from 'pg';
 import webpush from 'web-push';
 import { sendGateContactAlert } from '../gate-contact-alert.mjs';
+import { sendGatePowerAlert } from '../gate-power-alert.mjs';
 import { pendingPushTasks } from '../push-task-schedule.mjs';
 
 export const config = { schedule: '*/15 * * * *' };
@@ -40,16 +41,21 @@ export default async function handler() {
       }
     }
     console.info('SKV138 push summary',JSON.stringify({eligible:tasks.length,skipped,sent,failed}));
-    try {
-      await sendGateContactAlert(client, message => webpush.sendNotification(
-        {endpoint:sub.endpoint,keys:{p256dh:sub.p256dh,auth:sub.auth_key}},
-        JSON.stringify(message),
-        {TTL:3600, timeout:5000},
-      ));
-    } catch (error) {
-      console.error('SKV138 gate contact alert failed', error?.statusCode || error?.code || 'unknown');
-      if (error?.statusCode === 404 || error?.statusCode === 410) {
-        await client.query('DELETE FROM public.skv138_push_subscriptions WHERE endpoint=$1',[sub.endpoint]);
+    const sendGateAlert = message => webpush.sendNotification(
+      {endpoint:sub.endpoint,keys:{p256dh:sub.p256dh,auth:sub.auth_key}},
+      JSON.stringify(message),
+      {TTL:3600, timeout:5000},
+    );
+    for (const type of ['contact', 'charger', 'battery']) {
+      try {
+        if (type === 'contact') await sendGateContactAlert(client, sendGateAlert);
+        else await sendGatePowerAlert(client, sendGateAlert, type);
+      } catch (error) {
+        console.error('SKV138 gate alert failed', type, error?.statusCode || error?.code || 'unknown');
+        if (error?.statusCode === 404 || error?.statusCode === 410) {
+          await client.query('DELETE FROM public.skv138_push_subscriptions WHERE endpoint=$1',[sub.endpoint]);
+          break;
+        }
       }
     }
   }finally{client.release();await pool.end()}
