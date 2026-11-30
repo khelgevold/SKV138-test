@@ -2,6 +2,7 @@
 // Requires push-migration.sql, VAPID keys and SKV138_PUSH_OWNER_USER_ID.
 import pg from 'pg';
 import webpush from 'web-push';
+import { sendGateContactAlert } from '../gate-contact-alert.mjs';
 import { pendingPushTasks } from '../push-task-schedule.mjs';
 
 export const config = { schedule: '*/15 * * * *' };
@@ -18,12 +19,11 @@ export default async function handler() {
     const access=await client.query('SELECT 1 FROM public.skv138_access WHERE user_id=$1',[process.env.SKV138_PUSH_OWNER_USER_ID]);
     if(!access.rowCount)return;
     const data=await client.query("SELECT payload FROM public.skv138_data WHERE id='shared'");
-    if(!data.rowCount)return;
     const subscriptions=await client.query('SELECT endpoint,p256dh,auth_key FROM public.skv138_push_subscriptions WHERE user_id=$1 ORDER BY updated_at DESC LIMIT 1',[process.env.SKV138_PUSH_OWNER_USER_ID]);
     if(!subscriptions.rowCount)return;
     const sub=subscriptions.rows[0];
     const now=Date.now();
-    const tasks=pendingPushTasks(data.rows[0].payload,now,20);
+    const tasks=data.rowCount ? pendingPushTasks(data.rows[0].payload,now,20) : [];
     let skipped=0,sent=0,failed=0;
     for(const task of tasks){
       // Claim before delivery: at most one send attempt per task, including concurrent invocations.
@@ -40,5 +40,17 @@ export default async function handler() {
       }
     }
     console.info('SKV138 push summary',JSON.stringify({eligible:tasks.length,skipped,sent,failed}));
+    try {
+      await sendGateContactAlert(client, message => webpush.sendNotification(
+        {endpoint:sub.endpoint,keys:{p256dh:sub.p256dh,auth:sub.auth_key}},
+        JSON.stringify(message),
+        {TTL:3600, timeout:5000},
+      ));
+    } catch (error) {
+      console.error('SKV138 gate contact alert failed', error?.statusCode || error?.code || 'unknown');
+      if (error?.statusCode === 404 || error?.statusCode === 410) {
+        await client.query('DELETE FROM public.skv138_push_subscriptions WHERE endpoint=$1',[sub.endpoint]);
+      }
+    }
   }finally{client.release();await pool.end()}
 }
