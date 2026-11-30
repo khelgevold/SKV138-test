@@ -1,3 +1,13 @@
+## Gjeldende overlevering 30.11.2026
+
+SKV138 bruker GitHub `khelgevold/SKV138-test`, produksjonsgren `release/skv138-prod`, Netlify, Neon og Better Auth. Kun PROD er aktivt på https://skv138.helgevold.no/. Bruk prep-gren for kode og innhent klarsignal før deploy.
+
+Kalenderimport og plattformspesifikk iCal-eksport er publisert. Automatisk import er konfigurert hvert minutt :07 (Airbnb) og :37 (Booking.com) per time når aktivert. Kontroller i praksis at en privat testbooking blokkeres på begge plattformer og at sletting i SKV138 frigjør datoene ved neste innhenting. Plattformreservasjoner kanselleres hos kilden. FINN håndteres manuelt. Vrbo er utenfor omfanget.
+
+Bomtelefonens automatiske status, manuell toveistest i Safari, push ved kontaktbrudd og gjenoppretting og push ved ladebrudd er bekreftet i PROD. Lade- og batterivarsler er publisert i `f440e92`. Batterivarselet under 20 % er bare verifisert med simulerte data. Det sendes ett varsel per ladebrudd etter 15 minutter og ett per periode under 20 %. Toveistesten viste tidligere eiermelding i en annen visning, årsaken er uavklart.
+
+Neste bomsteg er å avklare og teste adminåpning og enkel bomlogg. Bomknappen på Oversikt kommer til slutt med grønn/rød forbindelsesstatus. Gjeste-API og gjesteportal følger senere. Les `utviklingsregler.md`, `bomservice.md`, `kalendersynkronisering.md` og `parkeringsplassen.md`. Eldre status nedenfor er historikk.
+
 ## Bomservice 30.11.2026 – Automatisk telefonstatus bekreftet
 
 Automatisk telefonstatus er publisert i `5b3e5a8` og bekreftet i Bominnstillinger. Første verifiserte melding kom 30.11.2026 kl. 10:45:01 norsk tid med 94 % batteri, lader tilkoblet og mobilsignal −98. Makroen står på. Neon PROD fikk nødvendige rettigheter på den nye tabellen, dokumentert i `237e761`.
