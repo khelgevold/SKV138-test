@@ -1,5 +1,13 @@
 # Bomservice for SKV138
 
+## Gjeldende status 30.11.2026 – Toveistest bekreftet
+
+Testknappen i Innstillinger → Bominnstillinger er publisert i produksjonsversjon `753103e`. Brukeren bekreftet at testen ble startet kl. 09.51.16 og at SKV138 registrerte svaret kl. 09.51.17, norsk tid, med låst Android-telefon på mobildata. Den separate testmakroen returnerte samme test-ID til SKV138. Tidspunktene er avlest med sekundoppløsning. Testen utførte ingen ringehandling.
+
+Tidligere tester bekreftet mottak med låst skjerm etter 30 minutter på lading, utgående HTTPS og mottak etter omstart på minuttnivå. Neste steg er å kartlegge hvilke statusfelter telefonen kan rapportere og avklare intervall for automatiske statusmeldinger. Ett vellykket forsøk bekrefter at toveiskoblingen virker i denne testen. Automatisk overvåking og varsling gjenstår.
+
+Eldre statusnotater nedenfor beskriver arbeidet før den publiserte toveistesten.
+
 Status 30.11.2026. Utkastet er klart for gjennomgang. Fase 0 er i gang. Implementering og publisering følger etter test og avklaring av resultatene.
 
 ## Mål og rammer
