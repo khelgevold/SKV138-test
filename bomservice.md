@@ -6,6 +6,8 @@ Testknappen i Innstillinger → Bominnstillinger er publisert i produksjonsversj
 
 Tidligere tester bekreftet mottak med låst skjerm etter 30 minutter på lading, utgående HTTPS og mottak etter omstart på minuttnivå. Neste steg er å kartlegge hvilke statusfelter telefonen kan rapportere og avklare intervall for automatiske statusmeldinger. Ett vellykket forsøk bekrefter at toveiskoblingen virker i denne testen. Automatisk overvåking og varsling gjenstår.
 
+Den eksisterende SMS-testmakroen bruker `{battery}` for batterinivå og `{cell_signal_strength}` for mobil signalstyrke. Gjenbruk disse verdiene i statusrapporten. Registrer et eksempel på rå signalverdi før vi velger enhet og visning. Laderstatus skal bety om telefonen har ekstern strøm, også når batteriet er fullt. Dette gjenstår å teste.
+
 Eldre statusnotater nedenfor beskriver arbeidet før den publiserte toveistesten.
 
 Status 30.11.2026. Utkastet er klart for gjennomgang. Fase 0 er i gang. Implementering og publisering følger etter test og avklaring av resultatene.
