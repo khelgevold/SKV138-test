@@ -1,12 +1,12 @@
 # Bomservice for SKV138
 
-## Automatisk telefonstatus – klargjort for produksjon
+## Gjeldende status 30.11.2026 – Automatisk telefonstatus bekreftet
 
-Arbeidsgrenen `prep/skv138-bomservice-status` viser siste telefonstatus i Innstillinger → Bominnstillinger. Panelet henter status når det åpnes. Etter 45 minutter uten ny melding vises siste måling som gammel. Varsling og bomåpning er senere steg.
+Automatisk telefonstatus er publisert i `5b3e5a8` og bekreftet i Bominnstillinger. Første verifiserte melding kom 30.11.2026 kl. 10:45:01 norsk tid med 94 % batteri, lader tilkoblet og mobilsignal −98. Makroen står på. Neon PROD fikk nødvendige rettigheter på den nye tabellen, dokumentert i `237e761`.
 
-Den separate makroen sender HTTP POST til `/.netlify/functions/skv138-gate-status` hvert femte minutt, med JSON-feltene `batteryPercent`, `cellSignalStrength` og `chargerType`. Bruker bekreftet at makroen er konfigurert og deaktivert, og at `SKV138_GATE_STATUS_TOKEN` er lagret som hemmelig variabel i Netlify. Tokenet sendes i Authorization-headeren. Siste mottakstid og måling lagres i én rad i Neon. Lesetilgang krever eierinnlogging.
+Den manuelle forbindelsestesten er bekreftet i Safari på produksjonsdomenet. En tidligere visning ga eiermelding ved trykk, selv om telefonstatus og forrige test kunne leses. Nøyaktig årsak til avslaget er uavklart. Varsling og bomknapp kommer i senere steg. Se `bomservice.md`.
 
-Før produksjonssetting kjøres `backend-draft/skv138-gate-status.sql` i Neon PROD. Tilgangskontroll, tolkning av måledata og visning er kontrollert med syntetiske data. Verifiser et faktisk mottak og visningen etter produksjonssetting før makroen blir stående på.
+Den separate MacroDroid-makroen sender batteriprosent, mobilsignal og ladetype hvert femte minutt til statusmottaket. Mottaket bruker `SKV138_GATE_STATUS_TOKEN`. Visningen henter siste melding når Bominnstillinger åpnes og markerer status som gammel etter 45 minutter uten ny melding.
 
 ## Gjeldende status 30.11.2026 – Toveistest bekreftet
 
