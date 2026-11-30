@@ -85,6 +85,7 @@ export function createSkv138Client({ authClient, fetchImpl, storage, endpoint = 
     previewImport: () => createMigrationPreview(storage),
     calendarPreview: previewCalendarImport,
     calendar: (method = "GET", body) => request(method, body, "/.netlify/functions/skv138-calendar-settings"),
+    gateOpen: (method = "GET", body) => request(method, body, "/.netlify/functions/skv138-gate-open"),
     gateStatus: () => request("GET", undefined, "/.netlify/functions/skv138-gate-status"),
     gateProbe: (method = "GET", body) => request(method, body, "/.netlify/functions/skv138-gate-probe"),
     async load() {
