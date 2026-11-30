@@ -72,7 +72,7 @@ Fase 0 er gjennomført når testene er dokumentert og vi har valgt intervaller o
 
 Prøven bruker ett kortlivet test-ID som sendes til den separate testmakroen under navnet `test_id`. Telefonen returnerer ID-en i JSON med handlingen `ack`. Tjenesten lagrer bare et hash av ID-en og tidsstemplene for start, utløp og mottak. Eier må være innlogget for å starte eller se resultatet. En bekreftelse kan bare registreres én gang innen fem minutter. Tjenesten kan starte makroen tidligst 30 sekunder etter forrige test. Den bruker den eksisterende eierkontrollen fra SKV138.
 
-Før fysisk test må vi konfigurere den separate webhook-lenken i Netlify og opprette testtabellen. Det trengs en enkel testvisning for start og avlesning, og MacroDroid må få inn det returnerte test-ID-et. Arbeidet ligger på `prep/skv138-bomservice-phase-0`. Publisering kommer etter kontroll.
+Før fysisk test må vi konfigurere den separate webhook-lenken i Netlify og opprette testtabellen. Testvisningen er lagt i det sammenleggbare panelet Bominnstillinger under Innstillinger. Den viser start, status og tidspunkt for svar for siste test. MacroDroid må få inn og returnere test-ID-et. Arbeidet ligger på `prep/skv138-bomservice-phase-0`. Publisering kommer etter kontroll.
 
 ## Rekkefølge
 

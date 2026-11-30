@@ -1,0 +1,79 @@
+(() => {
+  const panel = document.getElementById('skvGateSettings');
+  const api = window.parent.__SKV138_GATE_PROBE_API__;
+  if (!panel || typeof api !== 'function') return;
+
+  const button = panel.querySelector('[data-gate-test]');
+  const status = panel.querySelector('[data-gate-status]');
+  const log = panel.querySelector('[data-gate-log]');
+  const start = panel.querySelector('[data-gate-start]');
+  const received = panel.querySelector('[data-gate-received]');
+  const formatTime = new Intl.DateTimeFormat('nb-NO', {
+    timeZone: 'Europe/Oslo', dateStyle: 'short', timeStyle: 'medium',
+  });
+  let timer, busy = false, available = false, cooldownUntil = 0;
+
+  function render(test) {
+    log.hidden = !test;
+    if (!test) {
+      status.textContent = 'Ingen test er kjørt ennå.';
+      return false;
+    }
+    start.textContent = 'Startet ' + formatTime.format(Date.parse(test.started_at));
+    received.textContent = test.received_at
+      ? 'Svar mottatt ' + formatTime.format(Date.parse(test.received_at))
+      : '';
+    if (test.received_at) {
+      status.textContent = 'Telefonen svarte på testen.';
+      return false;
+    }
+    const pending = Date.now() < Date.parse(test.expires_at);
+    status.textContent = pending ? 'Venter på svar fra telefonen …' : 'Telefonen svarte ikke innen testfristen.';
+    return pending;
+  }
+
+  async function update(run) {
+    clearTimeout(timer);
+    if (busy) return;
+    busy = true;
+    button.disabled = true;
+    let again = false;
+    try {
+      if (run) status.textContent = 'Sender test til telefonen …';
+      const { test } = run ? await api('POST', { action: 'start' }) : await api('GET');
+      available = true;
+      cooldownUntil = test ? Date.parse(test.started_at) + 30_000 : 0;
+      again = render(test);
+    } catch (error) {
+      available = error.status !== 401 && error.status !== 403 && error.status !== 503;
+      if (error.status === 401 || error.status === 403) {
+        status.textContent = 'Bomtesten krever innlogging som eier.';
+      } else if (error.code === 'test_webhook_not_configured') {
+        status.textContent = 'Testmakroen er ikke koblet til SKV138 ennå.';
+      } else if (error.status === 429) {
+        cooldownUntil = Date.now() + 2_000;
+        again = true;
+        status.textContent = 'En test ble nylig startet. Henter status …';
+      } else if (error.code === 'test_trigger_unconfirmed') {
+        again = true;
+        status.textContent = 'Sendingen kunne ikke bekreftes. Sjekker om telefonen svarer …';
+      } else {
+        status.textContent = 'Kunne ikke hente bomstatus. Lukk og åpne panelet for å prøve igjen.';
+      }
+    } finally {
+      busy = false;
+      const coolingDown = Date.now() < cooldownUntil;
+      button.disabled = !available || coolingDown;
+      if (panel.open && (again || coolingDown)) {
+        timer = setTimeout(() => { if (panel.open) void update(false); },
+          again ? 4000 : Math.max(100, cooldownUntil - Date.now()));
+      }
+    }
+  }
+
+  panel.addEventListener('toggle', () => {
+    if (panel.open) void update(false);
+    else clearTimeout(timer);
+  });
+  button.addEventListener('click', () => void update(true));
+})();
