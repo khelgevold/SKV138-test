@@ -48,7 +48,7 @@ export async function handler(event) {
     if (!await permitted(client,user)) return response(403,{error:'access_denied'});
     if (event.httpMethod === 'GET') {
       stage='log_query';
-      const log = await client.query("SELECT request_id,requested_at,source,CASE WHEN status='requested' AND requested_at<now()-interval '30 seconds' THEN 'unconfirmed' ELSE status END AS status,confirmed_at FROM public.skv_gate_open_requests ORDER BY requested_at DESC LIMIT 100");
+      const log = await client.query("SELECT request_id,requested_at,source,CASE WHEN status='requested' AND requested_at<now()-interval '30 seconds' THEN 'unconfirmed' ELSE status END AS status,confirmed_at,claimed_at FROM public.skv_gate_open_requests ORDER BY requested_at DESC LIMIT 100");
       stage='count_query';
       const count = await client.query("SELECT count(*)::int AS total FROM public.skv_gate_open_requests WHERE requested_at >= date_trunc('day',now() AT TIME ZONE 'Europe/Oslo') AT TIME ZONE 'Europe/Oslo'");
       let configured = false; try { webhook(); configured=true; } catch {}
