@@ -37,6 +37,9 @@ Behold siste status, relevante statusendringer og nødvendige statistikkdata. Te
 
 ## Åpne bommen
 
+Når overvåking og adminåpning er verifisert, legges en bomknapp med bomikon på Oversikt. Grønt betyr at forbindelsen er bekreftet og at serveren tillater en åpneforespørsel. Rødt betyr at forbindelsen mangler eller er for gammel, og knappen er da sperret for åpning. Vis forklarende status ved siden av ikonet. Farge er et signal om forbindelsen, siden fysisk bomstilling ikke kan bekreftes uten tilbakemelding fra bommen. Serveren kontrollerer eiertilgang, status og sperre mellom åpneforespørsler ved trykk.
+
+
 Admin kan åpne fra SKV138 uavhengig av booking. Autorisasjon kontrolleres på serveren. Makroens webhook og hemmeligheter holdes på serveren. Åpneforespørsler via API deler en atomisk sperre med minst 30 sekunder mellom godkjente forespørsler. Ved usikkert utfall sender systemet ingen automatisk ny åpnekommando. SMS-reserven er uavhengig av denne sperren.
 
 ## Gjeste-API og reserve
