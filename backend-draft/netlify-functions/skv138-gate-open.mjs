@@ -19,26 +19,32 @@ export async function handler(event) {
     if (!body || !['start','ack'].includes(body.action)) return response(400,{error:'invalid_request'});
   }
   let client;
+  let stage='configuration';
   try {
     if (body?.action === 'ack') {
       const expected = process.env.SKV138_GATE_OPEN_ACK_TOKEN || '';
       const token = /^Bearer ([0-9a-f]{64})$/i.exec(event.headers?.authorization || event.headers?.Authorization || '')?.[1];
       if (!tokenPattern.test(expected) || !token || !timingSafeEqual(Buffer.from(token,'hex'),Buffer.from(expected,'hex'))) return response(401,{error:'authentication_required'});
       if (typeof body.requestId !== 'string' || !uuid.test(body.requestId) || !['call_started','failed'].includes(body.status)) return response(400,{error:'invalid_ack'});
+      stage='ack_database';
       client = await configuredDatabasePool().connect();
       const result = await client.query("UPDATE public.skv_gate_open_requests SET status=$2,confirmed_at=clock_timestamp() WHERE request_id=$1 AND status IN ('requested','unconfirmed') AND requested_at>now()-interval '5 minutes' RETURNING request_id",[body.requestId,body.status]);
       return result.rowCount ? response(200,{received:true}) : response(404,{error:'request_not_pending'});
     }
     const {issuer} = configuration();
+    stage='authentication';
     let user;
     try { user = await authenticatedUser(event,issuer); } catch { return response(401,{error:'authentication_required'}); }
     if (!user) return response(401,{error:'authentication_required'});
-    if (user !== process.env.SKV138_PUSH_OWNER_USER_ID) return response(403,{error:'owner_required'});
+    if (user !== process.env.SKV138_PUSH_OWNER_USER_ID) { console.warn('gate-open: owner_required'); return response(403,{error:'owner_required'}); }
     if (event.httpMethod === 'POST' && (event.headers?.origin || event.headers?.Origin) !== process.env.SKV138_APP_ORIGIN) return response(403,{error:'origin_denied'});
     client = await configuredDatabasePool().connect();
+    stage='access_check';
     if (!await permitted(client,user)) return response(403,{error:'access_denied'});
     if (event.httpMethod === 'GET') {
+      stage='log_query';
       const log = await client.query("SELECT request_id,requested_at,source,CASE WHEN status='requested' AND requested_at<now()-interval '30 seconds' THEN 'unconfirmed' ELSE status END AS status,confirmed_at FROM public.skv_gate_open_requests ORDER BY requested_at DESC LIMIT 100");
+      stage='count_query';
       const count = await client.query("SELECT count(*)::int AS total FROM public.skv_gate_open_requests WHERE requested_at >= date_trunc('day',now() AT TIME ZONE 'Europe/Oslo') AT TIME ZONE 'Europe/Oslo'");
       let configured = false; try { webhook(); configured=true; } catch {}
       return response(200,{requests:log.rows,today:count.rows[0].total,configured});
@@ -59,7 +65,9 @@ export async function handler(event) {
       await client.query("UPDATE public.skv_gate_open_requests SET status='unconfirmed' WHERE request_id=$1 AND status='requested'",[requestId]);
     }
     return response(202,{requestId,status:sent?'requested':'unconfirmed'});
-  } catch {
+  } catch (error) {
+    const code = /^[0-9A-Z]{5}$/.test(error?.code || '') ? error.code : 'OTHER';
+    console.error('gate-open failure', {stage, code});
     return response(503,{error:'gate_service_unavailable'});
   } finally { client?.release(); }
 }
