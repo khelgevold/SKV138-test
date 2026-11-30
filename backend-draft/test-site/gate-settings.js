@@ -188,7 +188,7 @@
   }
   function tick(){
     const remaining=remainingSeconds();
-    button.textContent=remaining?'Vent '+remaining+' sekunder':'Test åpnekommando';
+    button.textContent=remaining?'Vent '+remaining+' sekunder':'Åpne bom';
     if(remaining)button.disabled=true;
     else if(!busy&&healthy&&configured)button.disabled=false;
   }
