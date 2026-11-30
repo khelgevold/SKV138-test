@@ -26,6 +26,8 @@
   })());
   const when = value => value ? new Date(value).toLocaleString('nb-NO', { timeZone: 'Europe/Oslo' }) : 'Aldri';
   function errorMessage(error) {
+    if (error?.code === 'encryption_not_configured') return 'Krypteringsnøkkelen for kalender mangler eller har feil format i Netlify.';
+    if (error?.code === 'Calendar storage unavailable') return 'Serveren fikk ikke lagret kalenderen i databasen.';
     if (error?.status === 409) return 'Kalenderen er endret eller opptatt. Oppdater siden og prøv igjen.';
     if (['invalid_source', 'invalid_source_settings'].includes(error?.code)) return 'Kontroller kalenderadressen og innstillingene.';
     if (['invalid_feed', 'incomplete_feed', 'unsupported_date', 'unsupported_recurrence'].includes(error?.code)) return 'Kalenderfilen har et format som krever gjennomgang.';
@@ -68,12 +70,13 @@
     controls.innerHTML = '<p id="calendarSyncStatus" class="hint calendar-message" role="status"></p>' +
       '<p class="hint">' + (data.automaticSyncEnabled ? 'Automatisk synkronisering hver time.' : 'Automatisk synkronisering er ikke aktivert.') + ' Plattformene henter SKV138-kalenderen etter sin egen oppdateringsplan.</p>';
     for (const platform of ['Airbnb', 'Booking.com']) {
-      const source = data.sources.find(item => item.platform === platform);
+      let source = data.sources.find(item => item.platform === platform);
       const group = document.createElement('div'); group.className = 'calendar-source';
       group.innerHTML = '<h3>' + esc(platform) + '</h3><p class="sub">Sist oppdatert ' + esc(when(source?.last_success_at)) +
         (source?.last_error ? ' · Synkronisering feilet' : '') + '</p>';
       if (data.isOwner) {
         const form = document.createElement('form');
+        form.noValidate = true;
         form.innerHTML = '<label>Importer kalenderadresse<input type="url" autocomplete="off" placeholder="' +
           (source ? 'Adresse lagret · lim inn for å endre' : 'Lim inn iCal-adresse') + '"></label>' +
           '<label class="check"><input type="checkbox" name="enabled" ' + (source?.enabled ? 'checked' : '') + '> Aktiver import</label>' +
@@ -81,26 +84,48 @@
             (source?.reservations_only ? 'checked' : '') + '> Booking.com eksporterer kun datoer som er booket</label>' +
             '<p class="hint">Bekreft dette etter at eksportvalget er endret hos Booking.com.</p>' : '') +
           '<div class="calendar-actions"><button class="primary" type="submit">Lagre</button><button type="button" data-sync>Synkroniser nå</button></div>';
+        const status = document.createElement('p');
+        status.className = 'hint calendar-message';
+        status.setAttribute('role', 'status');
+        const sync = form.querySelector('[data-sync]');
+        form.querySelector('.calendar-actions').after(status);
         form.onsubmit = async event => {
           event.preventDefault();
-          const address = form.querySelector('input[type=url]').value.trim();
-          const button = form.querySelector('button[type=submit]'); button.disabled = true;
+          const addressField = form.querySelector('input[type=url]');
+          const address = addressField.value.trim();
+          const button = form.querySelector('button[type=submit]');
+          if ((!address && !source) || (address && !addressField.validity.valid)) {
+            status.textContent = 'Lim inn en gyldig iCal-adresse.';
+            addressField.focus();
+            return;
+          }
+          button.disabled = true;
+          status.textContent = 'Lagrer …';
           try {
-            await api('PUT', { platform, ...(address ? { address } : {}),
+            const saved = await api('PUT', { platform, ...(address ? { address } : {}),
               expectedVersion: Number(source?.version || 0), enabled: form.elements.enabled.checked,
               reservationsOnly: platform === 'Booking.com' && form.elements.reservationsOnly.checked });
-            form.querySelector('input[type=url]').value = '';
-            await refresh(); settings(true);
-            message = 'Kalenderinnstillinger lagret.';
-          } catch (error) { message = errorMessage(error); }
-          finally { button.disabled = false; renderSettingsStatus(); }
+            source = saved.source;
+            data.sources = [...data.sources.filter(item => item.platform !== platform), source];
+            addressField.value = '';
+            addressField.placeholder = 'Adresse lagret · lim inn for å endre';
+            sync.disabled = !source.enabled;
+            status.textContent = 'Kalenderinnstillinger lagret.';
+          } catch (error) { status.textContent = errorMessage(error); }
+          finally { button.disabled = false; }
         };
-        const sync = form.querySelector('[data-sync]'); sync.disabled = !source?.enabled;
+        sync.disabled = !source?.enabled;
         sync.onclick = async () => {
           sync.disabled = true;
-          try { await api('POST', { action: 'sync', platform }); await refresh(); settings(true); message = 'Kalenderen er oppdatert.'; }
-          catch (error) { message = errorMessage(error); }
-          finally { sync.disabled = false; renderSettingsStatus(); }
+          status.textContent = 'Synkroniserer …';
+          try {
+            await api('POST', { action: 'sync', platform });
+            await refresh();
+            group.querySelector('.sub').textContent = 'Sist oppdatert ' + when(
+              data.sources.find(item => item.platform === platform)?.last_success_at);
+            status.textContent = 'Kalenderen er oppdatert.';
+          } catch (error) { status.textContent = errorMessage(error); }
+          finally { sync.disabled = !source?.enabled; }
         };
         group.appendChild(form);
         const copy = document.createElement('button'); copy.type = 'button'; copy.textContent = 'Kopier SKV138-kalender til ' + platform;
