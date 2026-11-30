@@ -169,7 +169,7 @@
       render();
       const last=rows[0];
       configured=result.configured; healthy=true;
-      const cooling=last&&Date.now()-Date.parse(last.requested_at)<30000;
+      const cooling=remainingSeconds()>0;
       enabled=result.configured&&!cooling;
       if(!result.configured)status.textContent='Åpnemakroen er ikke konfigurert.';
       else if(sendError)status.textContent=sendError;
@@ -182,8 +182,12 @@
       if(panel.open)timer=setTimeout(()=>void refresh(),5000);
     }
   }
+  function remainingSeconds(){
+    const latest=Math.max(0,...rows.map(r=>Math.max(Date.parse(r.requested_at)||0,Date.parse(r.claimed_at)||0)));
+    return Math.max(0,Math.ceil((latest+30000-Date.now())/1000));
+  }
   function tick(){
-    const remaining=rows[0]?Math.max(0,Math.ceil((Date.parse(rows[0].requested_at)+30000-Date.now())/1000)):0;
+    const remaining=remainingSeconds();
     button.textContent=remaining?'Vent '+remaining+' sekunder':'Test åpnekommando';
     if(remaining)button.disabled=true;
     else if(!busy&&healthy&&configured)button.disabled=false;
