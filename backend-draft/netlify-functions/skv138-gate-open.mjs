@@ -1,0 +1,65 @@
+import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { authenticatedUser, configuration, configuredDatabasePool, permitted } from '../skv138-state.mjs';
+
+const response = (statusCode, data) => ({ statusCode, headers: {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}, body: JSON.stringify(data) });
+const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const tokenPattern = /^[0-9a-f]{64}$/i;
+function webhook() {
+  const url = new URL(process.env.SKV138_GATE_OPEN_WEBHOOK_URL);
+  if (url.origin !== 'https://trigger.macrodroid.com' || !/^\/[0-9a-f-]{36}\/skv138-open-[a-z0-9_-]+$/i.test(url.pathname) || url.username || url.password || url.search || url.hash) throw new Error('Invalid webhook');
+  if (!tokenPattern.test(process.env.SKV138_GATE_OPEN_ACK_TOKEN || '')) throw new Error('Missing acknowledgment token');
+  return url;
+}
+export async function handler(event) {
+  if (!['GET','POST'].includes(event.httpMethod)) return response(405,{error:'method_not_allowed'});
+  let body;
+  if (event.httpMethod === 'POST') {
+    if (event.isBase64Encoded || typeof event.body !== 'string' || event.body.length > 512) return response(400,{error:'invalid_request'});
+    try { body = JSON.parse(event.body); } catch { return response(400,{error:'invalid_request'}); }
+    if (!body || !['start','ack'].includes(body.action)) return response(400,{error:'invalid_request'});
+  }
+  let client;
+  try {
+    if (body?.action === 'ack') {
+      const expected = process.env.SKV138_GATE_OPEN_ACK_TOKEN || '';
+      const token = /^Bearer ([0-9a-f]{64})$/i.exec(event.headers?.authorization || event.headers?.Authorization || '')?.[1];
+      if (!tokenPattern.test(expected) || !token || !timingSafeEqual(Buffer.from(token,'hex'),Buffer.from(expected,'hex'))) return response(401,{error:'authentication_required'});
+      if (typeof body.requestId !== 'string' || !uuid.test(body.requestId) || !['call_started','failed'].includes(body.status)) return response(400,{error:'invalid_ack'});
+      client = await configuredDatabasePool().connect();
+      const result = await client.query("UPDATE public.skv_gate_open_requests SET status=$2,confirmed_at=clock_timestamp() WHERE request_id=$1 AND status IN ('requested','unconfirmed') AND requested_at>now()-interval '5 minutes' RETURNING request_id",[body.requestId,body.status]);
+      return result.rowCount ? response(200,{received:true}) : response(404,{error:'request_not_pending'});
+    }
+    const {issuer} = configuration();
+    let user;
+    try { user = await authenticatedUser(event,issuer); } catch { return response(401,{error:'authentication_required'}); }
+    if (!user) return response(401,{error:'authentication_required'});
+    if (user !== process.env.SKV138_PUSH_OWNER_USER_ID) return response(403,{error:'owner_required'});
+    if (event.httpMethod === 'POST' && (event.headers?.origin || event.headers?.Origin) !== process.env.SKV138_APP_ORIGIN) return response(403,{error:'origin_denied'});
+    client = await configuredDatabasePool().connect();
+    if (!await permitted(client,user)) return response(403,{error:'access_denied'});
+    if (event.httpMethod === 'GET') {
+      const log = await client.query("SELECT request_id,requested_at,source,CASE WHEN status='requested' AND requested_at<now()-interval '30 seconds' THEN 'unconfirmed' ELSE status END AS status,confirmed_at FROM public.skv_gate_open_requests ORDER BY requested_at DESC LIMIT 100");
+      const count = await client.query("SELECT count(*)::int AS total FROM public.skv_gate_open_requests WHERE requested_at >= date_trunc('day',now() AT TIME ZONE 'Europe/Oslo') AT TIME ZONE 'Europe/Oslo'");
+      let configured = false; try { webhook(); configured=true; } catch {}
+      return response(200,{requests:log.rows,today:count.rows[0].total,configured});
+    }
+    let url;
+    try { url=webhook(); } catch { return response(503,{error:'open_webhook_not_configured'}); }
+    const requestId=randomUUID();
+    const reservation=await client.query("SELECT public.skv_gate_reserve_open($1,'admin') AS accepted",[requestId]);
+    if (!reservation.rows[0].accepted) return response(429,{error:'open_recently_requested'});
+    url.searchParams.set('request_id',requestId);
+    let sent=false;
+    try {
+      const result=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(8000)});
+      sent=result.ok;
+      await result.body?.cancel().catch(()=>{});
+    } catch {}
+    if (!sent) {
+      await client.query("UPDATE public.skv_gate_open_requests SET status='unconfirmed' WHERE request_id=$1 AND status='requested'",[requestId]);
+    }
+    return response(202,{requestId,status:sent?'requested':'unconfirmed'});
+  } catch {
+    return response(503,{error:'gate_service_unavailable'});
+  } finally { client?.release(); }
+}
