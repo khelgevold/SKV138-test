@@ -1,5 +1,11 @@
 # Bomservice for SKV138
 
+## Kontaktvarsler – klargjort
+
+Arbeidsgrenen `prep/skv138-gate-contact-alerts` bruker dagens planlagte pushjobb. Jobben sjekker hvert kvarter og varsler eier når siste statusmelding er minst 45 minutter gammel, og én gang når en fersk melding igjen er registrert. Før første melding sendes ingen kontaktvarsel. Jobben registrerer tilstand etter at push-tjenesten har tatt imot varselet. Et avvist forsøk kan prøves igjen ved neste kjøring. Klikk på varselet åpner SKV138.
+
+Kjør `backend-draft/gate-contact-alert.sql` i Neon PROD før publisering etter godkjenning. Varsling, gjenoppretting og vanlige oppgavevarsler er kontrollert med simulerte data. Faktisk push til iPhone gjenstår.
+
 ## Gjeldende status 30.11.2026 – Automatisk telefonstatus bekreftet
 
 Automatisk telefonstatus er publisert i `5b3e5a8` og bekreftet i Bominnstillinger. Første verifiserte melding kom 30.11.2026 kl. 10:45:01 norsk tid med 94 % batteri, lader tilkoblet og mobilsignal −98. Makroen står på. Neon PROD fikk nødvendige rettigheter på den nye tabellen, dokumentert i `237e761`.
