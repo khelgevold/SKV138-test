@@ -1,5 +1,13 @@
 # Bomservice for SKV138
 
+## Automatisk telefonstatus – klargjort for produksjon
+
+Arbeidsgrenen `prep/skv138-bomservice-status` viser siste telefonstatus i Innstillinger → Bominnstillinger. Panelet henter status når det åpnes. Etter 45 minutter uten ny melding vises siste måling som gammel. Varsling og bomåpning er senere steg.
+
+Den separate makroen sender HTTP POST til `/.netlify/functions/skv138-gate-status` hvert femte minutt, med JSON-feltene `batteryPercent`, `cellSignalStrength` og `chargerType`. Bruker bekreftet at makroen er konfigurert og deaktivert, og at `SKV138_GATE_STATUS_TOKEN` er lagret som hemmelig variabel i Netlify. Tokenet sendes i Authorization-headeren. Siste mottakstid og måling lagres i én rad i Neon. Lesetilgang krever eierinnlogging.
+
+Før produksjonssetting kjøres `backend-draft/skv138-gate-status.sql` i Neon PROD. Tilgangskontroll, tolkning av måledata og visning er kontrollert med syntetiske data. Verifiser et faktisk mottak og visningen etter produksjonssetting før makroen blir stående på.
+
 ## Gjeldende status 30.11.2026 – Toveistest bekreftet
 
 Testknappen i Innstillinger → Bominnstillinger er publisert i produksjonsversjon `753103e`. Brukeren bekreftet at testen ble startet kl. 09.51.16 og at SKV138 registrerte svaret kl. 09.51.17, norsk tid, med låst Android-telefon på mobildata. Den separate testmakroen returnerte samme test-ID til SKV138. Tidspunktene er avlest med sekundoppløsning. Testen utførte ingen ringehandling.

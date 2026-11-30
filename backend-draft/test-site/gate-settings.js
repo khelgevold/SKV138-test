@@ -71,6 +71,45 @@
     }
   }
 
+  const phone = panel.querySelector('[data-gate-phone]');
+  const phoneApi = window.parent.__SKV138_GATE_STATUS_API__;
+  if (phone && typeof phoneApi === 'function') {
+    const summary = phone.querySelector('[data-gate-phone-summary]');
+    const details = phone.querySelector('[data-gate-phone-details]');
+    const battery = phone.querySelector('[data-gate-phone-battery]');
+    const power = phone.querySelector('[data-gate-phone-power]');
+    const signal = phone.querySelector('[data-gate-phone-signal]');
+
+    let readingPhone = false;
+    async function updatePhone() {
+      if (readingPhone) return;
+      readingPhone = true;
+      try {
+        const { status: reading } = await phoneApi();
+        details.hidden = !reading;
+        if (!reading) {
+          summary.textContent = 'Venter på første status fra telefonen.';
+          return;
+        }
+        const time = formatTime.format(Date.parse(reading.receivedAt));
+        summary.textContent = reading.fresh ? 'Sist mottatt ' + time : 'Ingen fersk status. Sist mottatt ' + time;
+        battery.textContent = reading.batteryPercent + ' %';
+        power.textContent = reading.externalPower === true
+          ? 'Tilkoblet' : reading.externalPower === false ? 'Frakoblet' : 'Ukjent';
+        signal.textContent = reading.cellSignalStrength === null ? 'Ukjent' : String(reading.cellSignalStrength);
+      } catch (error) {
+        details.hidden = true;
+        summary.textContent = error.status === 401 || error.status === 403
+          ? 'Telefonstatus krever innlogging som eier.'
+          : 'Kunne ikke hente telefonstatus.';
+      } finally {
+        readingPhone = false;
+      }
+    }
+    panel.addEventListener('toggle', () => { if (panel.open) void updatePhone(); });
+    if (panel.open) void updatePhone();
+  }
+
   panel.addEventListener('toggle', () => {
     if (panel.open) void update(false);
     else clearTimeout(timer);
