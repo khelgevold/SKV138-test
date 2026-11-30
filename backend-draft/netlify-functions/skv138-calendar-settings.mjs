@@ -39,8 +39,9 @@ export async function handler(event) {
         automaticSyncEnabled: process.env.SKV138_CALENDAR_SYNC_ENABLED === "true",
         exports: isOwner ? Object.fromEntries(['Airbnb', 'Booking.com'].map(target => {
           const token = calendarExportToken(process.env.SKV138_ICAL_TOKEN, target);
-          return [target, token ? process.env.SKV138_APP_ORIGIN + '/.netlify/functions/skv138-availability?target=' +
-            encodeURIComponent(target) + '&token=' + token : null];
+          const platform = target === 'Airbnb' ? 'airbnb' : 'booking';
+          return [target, token ? process.env.SKV138_APP_ORIGIN +
+            '/kalender/' + platform + '/' + token + '/tilgjengelighet.ics' : null];
         })) : {},
         sources: await calendarSourceStatus(client),
         events: await calendarInbox(client),
