@@ -1,0 +1,83 @@
+# Bomservice for SKV138
+
+Status 30.11.2026. Utkastet er klart for gjennomgang. Fase 0 er i gang. Implementering og publisering følger etter test og avklaring av resultatene.
+
+## Mål og rammer
+
+SKV138 skal oppdage tekniske avvik på den dedikerte Android-telefonen, varsle administrator og etter hvert tilby bomåpning og bomlogg. Eksisterende SMS-åpning gjelder gjennom hele utviklingen. Kameratens egen SMS-kode fungerer uavhengig av bookinger og gjestetilgang. Endringer i eksisterende SMS-makroer krever særskilt godkjenning. Administratorens iPhone-app er en selvstendig reserve.
+
+PROD er eneste aktive miljø. Følg utviklingsreglene i repoet. Gjesteportalen bygges separat. Twilio, AI og automatisering av iPhone-appen inngår ikke.
+
+## Overvåking og varsling
+
+- En separat MacroDroid-makro sender status til et endepunkt med egen autentisering. SKV138 bruker serverens mottakstid. Utgangspunktet for prøvekjøring er hvert femte minutt. Endelig intervall bestemmes etter fase 0.
+- Batterinivå, lading, Wi-Fi og mobilnett prioriteres. Signalstyrke, siste omstart og siste utførte bommakro inngår der data er pålitelige og tilgjengelige. SMS-makroene beholdes urørt i fase 0.
+- En separat toveistest med unik test-ID kjøres automatisk hvert kvarter som utgangspunkt. «Test forbindelse» kjører samme test manuelt. Bare en gyldig bekreftelse med riktig ID teller som svar. Responstiden måles på serveren. Testmakroen inneholder ingen ringehandling.
+- Målet er push innen omtrent én time ved kontaktbrudd, også uten aktiv booking. Forslaget er sjekk i dagens kvartersjobb og varsel ved minst 45 minutter siden sist mottatte status, normalt 45–60 minutter etter siste statusmelding. Før første mottatte status vises «Venter på første status».
+- Foreslått varsel ved to mislykkede automatiske toveistester på rad dersom statusmeldingene fortsatt kommer inn. Ved samlet kontaktbrudd sendes ett kontaktvarsel. Vellykket test og fersk status brukes for å avgjøre hva som er gjenopprettet.
+- Foreslåtte øvrige varsler er batteri under 20 prosent, kritisk batteri under 10 prosent, lader frakoblet i mer enn 15 minutter, rapportert bommakrofeil og rapportert omstart. Varsle ved endring og ved normal drift igjen. Ordinære vellykkede åpneforespørsler sender ingen push.
+
+## Innstillinger, Oversikt og historikk
+
+«Bomservice» vises sammenfoldet som standard under Innstillinger. Panelet viser driftsstatus, batteri, lading, tilgjengelig nettstatus, siste statusmelding, siste vellykkede toveistest, responstid, siste bomforespørsel, antall i dag og gjestetilgang når den funksjonen er tilgjengelig. Testknapp, adminknapp, bomlogg og statistikk kommer med tilhørende release. Oversikt viser bare advarsel ved avvik.
+
+Bomloggen skal skille mellom forespørsel, eventuell bekreftet start på anrop og utfall som er ukjent. Fysisk bomstilling krever separat tilbakemelding fra bommen. Rapporter digital tilgjengelighet, registrert nedetid, feil, åpneforespørsler, kilder, gjennomsnittlig responstid og statushistorikk. Vis 7, 30 og 90 dager for tilgjengelighet. Perioder uten målegrunnlag vises som ukjente. Tekniske tester holdes utenfor antall åpneforespørsler.
+
+Behold siste status, relevante statusendringer og nødvendige statistikkdata. Telefonnumre, SMS-koder og SMS-innhold lagres ikke i bomloggen. Kilder er admin, fremtidig gjesteportal og eventuelt de to SMS-makroene etter særskilt godkjenning. Tekniske tester får sin egen kategori.
+
+## Åpne bommen
+
+Admin kan åpne fra SKV138 uavhengig av booking. Autorisasjon kontrolleres på serveren. Makroens webhook og hemmeligheter holdes på serveren. Åpneforespørsler via API deler en atomisk sperre med minst 30 sekunder mellom godkjente forespørsler. Ved usikkert utfall sender systemet ingen automatisk ny åpnekommando. SMS-reserven er uavhengig av denne sperren.
+
+## Gjeste-API og reserve
+
+I en senere release kan gjesteportalen vise «OPEN GATE» uten innlogging eller personlig lenke, forutsatt at dette er forenlig med grunneiers tilgangsregler. Serveren verifiserer gjestebryteren og minst ett gyldig privatopphold eller én registrert, ikke-kansellert utleiebooking ved hver forespørsel. Uregistrerte kalenderimporter og rene tilgjengelighetsblokker gir ingen bomtilgang. Vinduet er fra kl. 00.00 på ankomstdagen til kl. 00.00 dagen etter utsjekkdagen, med sluttidspunktet ekskludert, i Europe/Oslo. API-et avviser åpning når bookingstatus ikke kan verifiseres og returnerer ingen bookingdetaljer. Admin kan slå av gjestetilgangen umiddelbart. API-et må begrense automatisert misbruk.
+
+Reserve i ankomstinformasjonen er eksisterende SMS og kontakt med administrator. Reservenummeret på bommen settes mellom disse bare hvis grunneier godkjenner ordinær bruk. Dersom det er et nødnummer, holdes det utenfor den ordinære rekkefølgen. Eventuell bookingbegrensning av gjestenes SMS-kode vurderes separat. Dagens SMS-reserve og kameratens uavhengige tilgang er førende for den avklaringen.
+
+## Fase 0
+
+Registrer telefonmodell, Android-versjon og MacroDroid-versjon. Bruk en separat testmakro med teknisk bekreftelse og uten ringehandling. Ingen eksisterende SMS-makro endres. Registrer observert resultat og om telefonen kom tilbake av seg selv.
+
+| Kontroll | Hva vi registrerer |
+|---|---|
+| Telefon våken og skjermen låst | Statusmelding og gyldig svar med samme test-ID. |
+| Lengre inaktivitet | Ved behov, observer intervall mellom statusmeldinger og om toveistesten fortsatt svarer. |
+| Wi-Fi og mobildata | Hvert nett for seg og overgang mellom dem. Registrer tid til gjenopprettet kontakt. |
+| Omstart | Kontroller før første opplåsing og igjen etter opplåsing. Dokumenter eventuell nødvendig manuell handling. |
+| Lading og bakgrunn | Hvilke statusfelt som er tilgjengelige. Gjennomgå batterioptimalisering, oppstart, bakgrunnsaktivitet og strømsparing på denne modellen. |
+| Forbruk | Sjekk faktisk Netlify- og Neon-abonnement og anslå funksjonskjøring. Vurder om hyppige statusoppdateringer holder Neon aktiv, og velg lagringsmåte og intervaller deretter. |
+
+### Testresultater 30.11.2026
+
+- Ulåst Android-telefon. Forespørselen fra nettleseren på Android ga «OK», og testmakroen skrev en ny linje i User Log.
+- Låst Android-telefon med avslått skjerm. Forespørselen fra Safari på iPhone ga en ny linje i User Log. Dette bekrefter mottak og kjøring av testmakroen med låst skjerm.
+- På lading med låst skjerm og skjermen av i 30 minutter. Brukeren bekrefter at testmakroen fortsatt ble utløst fra iPhone.
+- Alle testene hittil gikk over mobildata. Telefonen var ikke koblet til Wi-Fi. Mobildata er dermed bekreftet også etter 30 minutter på lading med låst skjerm.
+- Etter omstart over mobildata. Safari på iPhone svarte «OK» kl. 09.16 før første opplåsing. Brukeren fant testlinjen i MacroDroids User Log med samme klokkeslett etter å ha låst opp. Tidspunktene er sammenlignet på minuttnivå.
+- Brukeren har brukt telefonen til SMS-basert bomåpning i omtrent seks måneder mens den har stått på lading. Sammen med mottakstesten etter 30 minutter gir dette grunnlag for å gå videre uten å vente på en separat overnattingstest. Langtidstest av nettfunksjonen kan kjøres parallelt senere.
+- Utgående HTTPS over mobildata med låst skjerm er bekreftet. Webhook fra iPhone utløste testmakroen. MacroDroid hentet den offentlige SKV138-manifestfilen og logget HTTP 200. Den eksisterende bommakroen ble ikke endret.
+- En serverbekreftelse med unik test-ID gjenstår. SKV138 må opprette en kortlivet test-ID, sende den med forespørselen og registrere mottakstidspunktet når testmakroen returnerer samme ID til et autentisert testendepunkt. En forespørsel om manifestfilen gir bare lokal bekreftelse. Wi-Fi og nettbytte kan testes separat dersom Wi-Fi skal brukes i drift.
+
+### Første testøkt
+
+1. Registrer telefonmodell, Android-versjon og MacroDroid-versjon. Sjekk om telefonen vanligvis bruker både Wi-Fi og mobildata.
+2. Bruk en separat testmakro som bare bekrefter en teknisk testforespørsel. Start med én test mens telefonen er våken og én med låst skjerm. Kontroller at begge svarene kan knyttes til riktig forespørsel og at ingen anrop startes.
+3. Gjenta etter lengre inaktivitet og på hvert nett. Ta omstartstesten til slutt når telefonen er fysisk tilgjengelig for opplåsing og det passer for dagens SMS-tjeneste.
+4. Dokumenter hvilke statusfelt som kan leses og hvordan telefonen henter seg inn. Bruk resultatet og faktisk abonnement til å velge intervall og lagring.
+
+Fase 0 er gjennomført når testene er dokumentert og vi har valgt intervaller og akseptert eventuell begrensning før første opplåsing. Modellspesifikke innstillinger og hvilke statusfelt som kan brukes i første release står åpne frem til testen. Grunneiers avklaringer gjelder gjestereleasen og reservenummeret.
+
+## Testendepunkt på arbeidsgren
+
+Prøven bruker ett kortlivet test-ID som sendes til den separate testmakroen under navnet `test_id`. Telefonen returnerer ID-en i JSON med handlingen `ack`. Tjenesten lagrer bare et hash av ID-en og tidsstemplene for start, utløp og mottak. Eier må være innlogget for å starte eller se resultatet. En bekreftelse kan bare registreres én gang innen fem minutter. Tjenesten kan starte makroen tidligst 30 sekunder etter forrige test. Den bruker den eksisterende eierkontrollen fra SKV138.
+
+Før fysisk test må vi konfigurere den separate webhook-lenken i Netlify og opprette testtabellen. Det trengs en enkel testvisning for start og avlesning, og MacroDroid må få inn det returnerte test-ID-et. Arbeidet ligger på `prep/skv138-bomservice-phase-0`. Publisering kommer etter kontroll.
+
+## Rekkefølge
+
+1. Godkjenn utviklingsplanen og gjennomfør fase 0.
+2. Release 1 gir sikkert statusendepunkt, lagring og visning i Innstillinger.
+3. Release 2 gir toveistest, overvåking, push og avviksvisning på Oversikt.
+4. Release 3 gir adminåpning, bomlogg, kilder og statistikk. Test sammen med kameraten der det er relevant.
+5. Release 4 gir gjeste-API med bookingkontroll og gjestebryter. Gjesteportalens frontend håndteres i eget prosjekt.
