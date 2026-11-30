@@ -1,3 +1,9 @@
+## Bomservice 30.11.2026 – Automatisk telefonstatus bekreftet
+
+Automatisk telefonstatus er publisert i `5b3e5a8` og bekreftet i Bominnstillinger. Første verifiserte melding kom 30.11.2026 kl. 10:45:01 norsk tid med 94 % batteri, lader tilkoblet og mobilsignal −98. Makroen står på. Neon PROD fikk nødvendige rettigheter på den nye tabellen, dokumentert i `237e761`.
+
+Den manuelle forbindelsestesten er bekreftet i Safari på produksjonsdomenet. En tidligere visning ga eiermelding ved trykk, selv om telefonstatus og forrige test kunne leses. Nøyaktig årsak til avslaget er uavklart. Varsling og bomknapp kommer i senere steg. Se `bomservice.md`.
+
 ## Gjeldende status 29.11.2026 – Kalenderrelease klargjort
 
 Kalenderintegrasjon er implementert på `prep/skv138-calendar-sync` og lokalt kontrollert. Produksjonsgrenen og databasen er ennå på tidligere godkjent versjon. Kjøremiljøet kom tilbake og er brukt til å fullføre integrasjonen. Bomservice tas etter denne releasen.
