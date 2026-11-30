@@ -363,11 +363,7 @@ html{-webkit-text-size-adjust:100%;scroll-padding-top:24px}body{font-size:15px;l
 <div class="sub" data-gate-phone>
 <strong>Bomtelefon</strong>
 <p class="hint" role="status" data-gate-phone-summary>Åpne panelet for å hente siste status.</p>
-<div hidden data-gate-phone-details>
-<div>Batteri <strong data-gate-phone-battery></strong></div>
-<div>Lader <strong data-gate-phone-power></strong></div>
-<div>Mobildekning <strong data-gate-phone-signal></strong></div>
-</div>
+<style>[data-gate-phone-details]:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.gate-metric{border:1px solid currentColor;border-radius:10px;padding:10px 3px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;min-width:0}.gate-metric svg{width:26px;height:26px;color:#36a66a}.gate-metric[data-level="bad"] svg{color:#dc5656}.gate-metric[data-level="warn"] svg{color:#d99b26}.gate-metric strong{font-size:14px}.gate-metric small{font-size:11px}</style><div hidden data-gate-phone-details><div class="gate-metric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="18" height="12" rx="2"/><path d="M22 10v4M6 12h10"/></svg><strong data-gate-phone-battery></strong><small>Batteri</small></div><div class="gate-metric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v6m8-6v6M6 9h12v3a6 6 0 0 1-12 0V9zm6 9v4"/></svg><strong data-gate-phone-power></strong><small>Lader</small></div><div class="gate-metric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20v-3m5 3v-7m5 7V9m5 11V4"/></svg><strong data-gate-phone-signal></strong><small>Mobildekning</small></div></div>
 </div>
 <button type="button" class="primary" data-gate-test disabled>Test forbindelse</button>
 <p class="hint" role="status" data-gate-status>Åpne panelet for å hente status.</p>
