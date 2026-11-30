@@ -1,12 +1,12 @@
 # Bomservice for SKV138
 
-## Lade- og batterivarsler – klargjort
+## Lade- og batterivarsler – publisert
 
 Brukeren har bekreftet at kontaktbrudd og gjenoppretting ga push på iPhone fra produksjonsdeploy `72a6be8`.
 
 Arbeidsgrenen `prep/skv138-gate-power-alerts` legger til ett varsel når laderen har vært rapportert frakoblet i minst 15 minutter og ett når batteriet er under 20 %. Sjekken går hvert kvarter. En ny periode kan starte etter at telefonen har rapportert tilkoblet lader eller minst 20 % batteri. Det sendes ikke eget varsel ved 10 % eller når strømstatus normaliseres. Ukjent ladetype nullstiller ikke et pågående tilfelle. Status eldre enn 45 minutter brukes ikke til nye strømvarsler.
 
-Kjør `backend-draft/gate-power-alert.sql` i Neon PROD før publisering. Flyt og pushvisning er kontrollert med simulerte data. Faktiske strømvarsler på iPhone gjenstår.
+Kjør `backend-draft/gate-power-alert.sql` i Neon PROD før publisering. Flyt og pushvisning er kontrollert med simulerte data. Brukeren bekreftet 30.11.2026 at ladevarselet kom frem på iPhone i produksjonsversjon `f440e92`. Batterivarsel og gjentakelse på samme ladebrudd er kontrollert med simulerte data.
 
 ## Kontaktvarsler – klargjort
 
