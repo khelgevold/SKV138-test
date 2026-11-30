@@ -42,7 +42,7 @@ Registrer telefonmodell, Android-versjon og MacroDroid-versjon. Bruk en separat 
 | Kontroll | Hva vi registrerer |
 |---|---|
 | Telefon våken og skjermen låst | Statusmelding og gyldig svar med samme test-ID. |
-| Lengre inaktivitet, gjerne over natten | Intervall mellom statusmeldinger og om toveistesten fortsatt svarer. |
+| Lengre inaktivitet | Ved behov, observer intervall mellom statusmeldinger og om toveistesten fortsatt svarer. |
 | Wi-Fi og mobildata | Hvert nett for seg og overgang mellom dem. Registrer tid til gjenopprettet kontakt. |
 | Omstart | Kontroller før første opplåsing og igjen etter opplåsing. Dokumenter eventuell nødvendig manuell handling. |
 | Lading og bakgrunn | Hvilke statusfelt som er tilgjengelige. Gjennomgå batterioptimalisering, oppstart, bakgrunnsaktivitet og strømsparing på denne modellen. |
@@ -55,7 +55,8 @@ Registrer telefonmodell, Android-versjon og MacroDroid-versjon. Bruk en separat 
 - På lading med låst skjerm og skjermen av i 30 minutter. Brukeren bekrefter at testmakroen fortsatt ble utløst fra iPhone.
 - Alle testene hittil gikk over mobildata. Telefonen var ikke koblet til Wi-Fi. Mobildata er dermed bekreftet også etter 30 minutter på lading med låst skjerm.
 - Etter omstart over mobildata. Safari på iPhone svarte «OK» kl. 09.16 før første opplåsing. Brukeren fant testlinjen i MacroDroids User Log med samme klokkeslett etter å ha låst opp. Tidspunktene er sammenlignet på minuttnivå.
-- Svar fra Android til SKV138 og test etter en hel natt gjenstår. Wi-Fi og nettbytte kan testes separat dersom Wi-Fi skal brukes i drift.
+- Brukeren har brukt telefonen til SMS-basert bomåpning i omtrent seks måneder mens den har stått på lading. Sammen med mottakstesten etter 30 minutter gir dette grunnlag for å gå videre uten å vente på en separat overnattingstest. Langtidstest av nettfunksjonen kan kjøres parallelt senere.
+- Svar fra Android til SKV138 er neste test. Wi-Fi og nettbytte kan testes separat dersom Wi-Fi skal brukes i drift.
 
 ### Første testøkt
 
