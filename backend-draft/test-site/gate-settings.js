@@ -133,7 +133,7 @@
   const more=panel.querySelector('[data-gate-open-more]');
   const fmt=new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',dateStyle:'short',timeStyle:'short'});
   const labels={requested:'Forespurt',call_started:'Anrop startet',failed:'Feilet',unconfirmed:'Ubekreftet'};
-  let busy=false, expanded=false, timer, rows=[];
+  let busy=false, expanded=false, timer, rows=[], sendError='', queued=false;
   function render(){
     log.replaceChildren();
     for(const entry of rows.slice(0,expanded?100:2)){
@@ -147,14 +147,14 @@
   }
   async function refresh(start=false){
     clearTimeout(timer);
-    if(busy)return;
-    busy=true;button.disabled=true;
+    if(busy){if(start){queued=true;button.disabled=true;}return;}
+    busy=true;if(start)button.disabled=true;
     let enabled=false;
     try{
       if(start){
-        status.textContent='Sender åpneforespørsel …';
+        sendError='';status.textContent='Sender åpneforespørsel …';
         try{await api('POST',{action:'start'});}
-        catch(e){status.textContent=e.status===429?'Vent minst 30 sekunder mellom forespørsler.':'Åpneforespørselen kunne ikke bekreftes. Ikke gjenta automatisk.';}
+        catch(e){sendError=e.status===429?'Vent minst 30 sekunder mellom forespørsler.':'Åpneforespørselen feilet (HTTP '+(Number(e.status)||'ukjent')+'). Ikke gjenta automatisk.';}
       }
       const result=await api('GET');
       rows=result.requests||[];
@@ -164,11 +164,13 @@
       const cooling=last&&Date.now()-Date.parse(last.requested_at)<30000;
       enabled=result.configured&&!cooling;
       if(!result.configured)status.textContent='Åpnemakroen er ikke konfigurert.';
+      else if(sendError)status.textContent=sendError;
       else if(last)status.textContent=labels[last.status]+(last.status==='call_started'?' – bommens fysiske posisjon er ukjent.':'');
       else status.textContent='Klar til åpneforespørsel.';
     }catch{status.textContent='Kunne ikke hente bomloggen. Åpning er deaktivert.';}
     finally{
       busy=false;button.disabled=!enabled;
+      if(queued){queued=false;if(enabled&&panel.open){void refresh(true);return;}}
       if(panel.open)timer=setTimeout(()=>void refresh(),5000);
     }
   }
