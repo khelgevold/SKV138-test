@@ -53,7 +53,8 @@ Registrer telefonmodell, Android-versjon og MacroDroid-versjon. Bruk en separat 
 - Ulåst Android-telefon. Forespørselen fra nettleseren på Android ga «OK», og testmakroen skrev en ny linje i User Log.
 - Låst Android-telefon med avslått skjerm. Forespørselen fra Safari på iPhone ga en ny linje i User Log. Dette bekrefter mottak og kjøring av testmakroen med låst skjerm.
 - På lading med låst skjerm og skjermen av i 30 minutter. Brukeren bekrefter at testmakroen fortsatt ble utløst fra iPhone.
-- Svar fra Android til SKV138, test etter en hel natt, nettbytte og omstart gjenstår.
+- Alle testene hittil gikk over mobildata. Telefonen var ikke koblet til Wi-Fi. Mobildata er dermed bekreftet også etter 30 minutter på lading med låst skjerm.
+- Svar fra Android til SKV138, test etter en hel natt og omstart gjenstår. Wi-Fi og nettbytte kan testes separat dersom Wi-Fi skal brukes i drift.
 
 ### Første testøkt
 
