@@ -96,7 +96,12 @@
         battery.textContent = reading.batteryPercent + ' %';
         power.textContent = reading.externalPower === true
           ? 'Tilkoblet' : reading.externalPower === false ? 'Frakoblet' : 'Ukjent';
-        signal.textContent = reading.cellSignalStrength === null ? 'Ukjent' : String(reading.cellSignalStrength);
+        const dbm = reading.cellSignalStrength;
+        signal.textContent = dbm == null ? 'Ukjent' : dbm >= -85 ? 'God' : dbm >= -105 ? 'Middels' : 'Svak';
+        signal.title = dbm == null ? '' : dbm + ' dBm';
+        battery.closest('.gate-metric').dataset.level = !reading.fresh ? 'warn' : reading.batteryPercent < 20 ? 'bad' : reading.batteryPercent < 40 ? 'warn' : 'good';
+        power.closest('.gate-metric').dataset.level = !reading.fresh ? 'warn' : reading.externalPower === true ? 'good' : reading.externalPower === false ? 'bad' : 'warn';
+        signal.closest('.gate-metric').dataset.level = !reading.fresh || dbm == null ? 'warn' : dbm >= -85 ? 'good' : dbm >= -105 ? 'warn' : 'bad';
       } catch (error) {
         details.hidden = true;
         summary.textContent = error.status === 401 || error.status === 403
