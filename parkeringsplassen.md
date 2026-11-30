@@ -1,3 +1,9 @@
+## Gjeldende oversikt 30.11.2026
+
+Åpent i SKV138: egen produksjonskonto til Melinda (status ikke bekreftet) og headerbilder. Ikke registrerte kalenderbookinger, én natt, Logg ut, fanetittel «SKV138» og iPhone-ikon er implementert. Installert ikon og eventuell sluttkontroll av utlogging kan verifiseres ved behov.
+
+Bomservice og kalendersynk er aktive arbeidsområder. Se `startnestechat.md`. Gjesteportalen er et eget senere prosjekt.
+
 ## Prioritering 29.11.2026
 
 Kalenderimport og tilgjengelighetseksport er klargjort for neste release. Bomservice gjenopptas etter denne releasen. Utkast og fase 0 ligger på `prep/skv138-bomservice` i `bomservice.md`.
