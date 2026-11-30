@@ -37,7 +37,7 @@ export async function handler(event) {
     try { user = await authenticatedUser(event,issuer); } catch { return response(401,{error:'authentication_required'}); }
     if (!user) return response(401,{error:'authentication_required'});
     if (user !== process.env.SKV138_PUSH_OWNER_USER_ID) { console.warn('gate-open: owner_required'); return response(403,{error:'owner_required'}); }
-    if (event.httpMethod === 'POST' && (event.headers?.origin || event.headers?.Origin) !== process.env.SKV138_APP_ORIGIN) { const origin = event.headers?.origin || event.headers?.Origin; console.warn('gate-open: origin_denied', { originType: !origin ? 'missing' : origin === 'null' ? 'opaque' : 'different', fetchSite: ['same-origin','same-site','cross-site','none'].includes(event.headers?.['sec-fetch-site']) ? event.headers['sec-fetch-site'] : 'unknown' }); return response(403,{error:'origin_denied'}); }
+    if (event.httpMethod === 'POST' && (event.headers?.origin || event.headers?.Origin) !== process.env.SKV138_APP_ORIGIN) { const origin = event.headers?.origin || event.headers?.Origin; console.warn('gate-open: origin_denied', { actualOrigin: (() => { try { const u = new URL(origin); return ['https:','http:'].includes(u.protocol) ? u.origin : 'non-http'; } catch { return 'invalid-or-missing'; } })(), originType: !origin ? 'missing' : origin === 'null' ? 'opaque' : 'different', fetchSite: ['same-origin','same-site','cross-site','none'].includes(event.headers?.['sec-fetch-site']) ? event.headers['sec-fetch-site'] : 'unknown' }); return response(403,{error:'origin_denied'}); }
     client = await configuredDatabasePool().connect();
     stage='access_check';
     if (!await permitted(client,user)) return response(403,{error:'access_denied'});
