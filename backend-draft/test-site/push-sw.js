@@ -17,13 +17,14 @@ self.addEventListener('notificationclick', event => {
   event.notification.close();
   event.waitUntil((async () => {
     const url = event.notification.data?.url;
-    const parsed = new URL(typeof url==='string'?url:'/?tab=oppgaver',self.location.origin);
-    const tab=parsed.searchParams.get('tab');
+    let parsed;
+    try { parsed = new URL(typeof url==='string'?url:'/?tab=oppgaver',self.location.origin); } catch { parsed=new URL('/',self.location.origin); }
+    const tab=parsed.searchParams.get('tab') || (['skv138-gate-contact','skv138-gate-charger','skv138-gate-battery'].includes(event.notification.tag)?'adgang':null);
     const safe=new URL('/',self.location.origin);
     if(parsed.origin===self.location.origin && ['adgang','bookinger','oppgaver'].includes(tab)){safe.searchParams.set('tab',tab);for(const key of ['task','booking']){const value=parsed.searchParams.get(key);if(value&&value.length<=200)safe.searchParams.set(key,value);}}
     const target=safe.href;
     const clientsList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    const existing = clientsList.find(client => new URL(client.url).origin === self.location.origin);
+    const existing = clientsList.find(client => {const u=new URL(client.url);return u.origin===self.location.origin && ['/', '/index.html'].includes(u.pathname) && client.frameType!=='nested';});
     if (existing) { await existing.focus(); existing.postMessage({type:'skv138-push-navigation',url:target}); return; }
     await self.clients.openWindow(target);
   })());
