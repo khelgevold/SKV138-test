@@ -1,3 +1,9 @@
+## Gjeldende overlevering 03.12.2026 – les først
+Kun PROD: khelgevold/SKV138-test, release/skv138-prod, https://skv138.helgevold.no, Neon, Better Auth, Netlify. Netlify er deaktivert etter Published av PR #18 (0ba9699). Adgang-design godkjent. Ingen ny release nødvendig nå. Bruker har låst jobb-PC: kun nettleser og mobil, ingen terminal/PowerShell/installasjon. Utfør tilgjengelig arbeid i samme svar; ikke be om gjentatte OK eller lov bakgrunnsarbeid. Bruk prep-gren, eksplisitt godkjenning før merge/deploy. Dokumentasjon alene krever ikke deploy.
+Neste økt i helgen: ferdigstill MacroDroid stegvis med skjermbilder, først claim og test uten anrop, deretter fysisk bomtest etter godkjenning. Les bomservice.md og backend-draft/gate-opening-setup.md. SQL for åpning og claim samt rollegrant er allerede kjørt i PROD. Ikke kjør på nytt uten behov. Eksisterende SMS-makroer skal ikke endres. Ingen bomknapp på Oversikt. Pushnavigasjon testes ved reelt varmevarsel om ca. en uke; forvent Oppgaver med aktuell oppgave markert. Kalender: privat opphold blokkerer begge plattformer, sletting/frigjøring gjenstår. Homey-kalender tidligere bekreftet av bruker. Dørlås er kun plassholder; senere Homey-pilot hjemme, se parkeringsplassen.md. Les også project.md, utviklingsregler.md og kalendersynkronisering.md. Eldre status nedenfor er historikk og overstyres ved konflikt.
+
+---
+
 ## Gjeldende overlevering 30.11.2026
 
 SKV138 bruker GitHub `khelgevold/SKV138-test`, produksjonsgren `release/skv138-prod`, Netlify, Neon og Better Auth. Kun PROD er aktivt på https://skv138.helgevold.no/. Bruk prep-gren for kode og innhent klarsignal før deploy.
