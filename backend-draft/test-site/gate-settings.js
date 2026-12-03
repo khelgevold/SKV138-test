@@ -92,7 +92,8 @@
         details.hidden = !reading;
         if (!reading) {
           summary.style.color = '';
-          summary.textContent = 'Venter på første status fra telefonen.';
+          summary.textContent = 'Ukjent';
+          contact.textContent = '';
           return;
         }
         const date = new Date(reading.receivedAt);
@@ -133,6 +134,7 @@
     else clearTimeout(timer);
   });
   button.addEventListener('click', () => void update(true));
+  if (panel.open) void update(false);
 })();
 
 (() => {
@@ -145,13 +147,16 @@
   const count=panel.querySelector('[data-gate-open-count]');
   const more=panel.querySelector('[data-gate-open-more]');
   const fmt=new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',dateStyle:'short',timeStyle:'short'});
-  const labels={requested:'Forespurt',call_started:'Anrop startet',failed:'Feilet',unconfirmed:'Ubekreftet'};
+  const dayFmt=new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',dateStyle:'short'});
+  const timeFmt=new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',timeStyle:'short'});
+  const labels={requested:'Forespurt',call_started:'Anrop startet – fysisk åpning ubekreftet',failed:'Feilet',unconfirmed:'Ubekreftet'};
   let busy=false, expanded=false, timer, rows=[], sendError='', queued=false, configured=false, healthy=false, countdown;
   function render(){
     log.replaceChildren();
     for(const entry of rows.slice(0,100)){
       const p=document.createElement('p');
-      p.textContent=fmt.format(new Date(entry.requested_at))+' · '+(entry.source==='admin'?'Admin':'Gjest')+' · '+(labels[entry.status]||'Ukjent');
+      const date=new Date(entry.requested_at);
+      p.textContent=(dayFmt.format(date)===dayFmt.format(new Date())?timeFmt.format(date):fmt.format(date))+' · '+(entry.source==='admin'?'Admin':'Gjest')+' · '+(labels[entry.status]||'Ukjent');
       log.append(p);
     }
     if(!rows.length)log.textContent='Ingen forespørsler registrert.';
