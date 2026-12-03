@@ -447,7 +447,7 @@ function show(name) {
   });
  }
  const gate = $('skvGateSettings');
- if (gate) { gate.open = page === 'adgang'; gate.dispatchEvent(new Event('toggle')); }
+ if (gate && gate.open !== (page === 'adgang')) { gate.open = page === 'adgang'; gate.dispatchEvent(new Event('toggle')); }
  render();
  window.scrollTo(0,0);
 }function render(){renderOverview();renderBookings();renderTasks();renderStock();renderSettings()}const tabs=[['oversikt','Oversikt','▦'],['bookinger','Bookinger','▣'],['oppgaver','Oppgaver','☑'],['lager','Lager','▤'],['mer','Mer','⋯']];$('nav').innerHTML=tabs.map(([id,label,icon])=>`<button data-tab="${id}" class="${id==='oversikt'?'active':''}" onclick="show('${id}')">${icon}<br>${label}</button>`).join('');
@@ -2255,5 +2255,23 @@ render();
 // Restore the last main tab after a refresh; sessionStorage contains UI state only.
 try { const previousTab=window.sessionStorage.getItem('skv138-test-active-tab'); if(['bookinger','kalender','adgang','oppgaver','lager','mer'].includes(previousTab)) show(previousTab); } catch {}
 
+window.skvNavigateFromPush=function(destination){
+ const {tab,id}=destination||{};
+ if(!['oppgaver','bookinger','adgang'].includes(tab))return;
+ if(tab==='bookinger')selected=null;
+ show(tab);
+ if(tab==='oppgaver'&&id){
+  const task=tasks().find(t=>String(t.id)===id);
+  if(!task)return;
+  setTaskFilter('all');
+  const index=tasks().findIndex(t=>String(t.id)===id);
+  const row=$('taskList').querySelectorAll('.task')[index];
+  if(row){row.style.outline='2px solid #6caa86';row.scrollIntoView({block:'center'});setTimeout(()=>row.style.outline='',5000);}
+ }
+ if(tab==='bookinger'&&id){
+  const booking=state.bookings.find(b=>String(b.id)===id);
+  if(booking)v16OpenBooking(booking.id);
+ }
+};
 if(!hytteStoragePersistent)hytteShowStorageWarning();
 </script><script src="./calendar-ui.js"></script><script src="./gate-settings.js"></script><script src="./mesk-finance.js"></script></body></html>
