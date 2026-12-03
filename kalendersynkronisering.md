@@ -1,3 +1,8 @@
+## Gjeldende status 03.12.2026 – publisert i PROD
+Kalenderimport og plattformspesifikk eksport er publisert. Bruker bekreftet at privat opphold i SKV138 sperrer datoene på Airbnb og Booking.com. Sletting og frigjøring ved neste plattforminnhenting er fortsatt ikke bekreftet. Homey-kalender tidligere bekreftet av bruker. Automatisk import konfigurert hver time :07 Airbnb og :37 Booking.com når aktivert. Plattformreservasjoner kanselleres hos kilden; FINN manuelt, Vrbo utenfor omfang. Bookinger har nå Liste/Kalender som faner, Liste standard. PR #18 legger til pushnavigasjon til Bookinger (konkret booking når ID finnes); faktisk navigasjon ikke verifisert. Eldre klargjøringsstatus nedenfor er historikk.
+
+---
+
 ## Gjeldende status 29.11.2026 – Kalenderrelease klargjort
 
 Kalenderintegrasjon er implementert på `prep/skv138-calendar-sync` og lokalt kontrollert. Produksjonsgrenen og databasen er ennå på tidligere godkjent versjon. Kjøremiljøet kom tilbake og er brukt til å fullføre integrasjonen. Bomservice tas etter denne releasen.
