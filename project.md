@@ -1,3 +1,8 @@
+## Gjeldende PROD-status 03.12.2026 – PR #18
+PR #11–18 er publisert. Siste funksjonelle merge: 0ba96993b9f8c6a12f1944243c40162fcce95406. Bruker bekreftet Published og deaktiverte Netlify. Adgang-design godkjent. Bookinger har Liste/Kalender, Liste som standard; Adgang erstatter Kalender i bunnmenyen. Ingen bomknapp på Oversikt. Bom og Dørlås er separate kort, sistnevnte kun deaktivert plassholder. Bomlogg sammenleggbar med dagens antall. Pushdestinasjoner implementert for oppgaver, bookinger og Adgang, gjennom innlogging. Faktisk pushnavigasjon ikke verifisert; bruker tester ved neste varmevarsel om ca. en uke. Statisk kontroll utført; isolert funksjonstest stoppet på manglende URL-API i testmiljø, bruker godkjente testing i PROD. Ingen SQL i PR #18. Fysisk bomåpning gjenstår; se bomservice.md. Eldre status nedenfor er historikk.
+
+---
+
 ## Bomservice 30.11.2026 – Automatisk telefonstatus bekreftet
 
 Automatisk telefonstatus er publisert i `5b3e5a8` og bekreftet i Bominnstillinger. Første verifiserte melding kom 30.11.2026 kl. 10:45:01 norsk tid med 94 % batteri, lader tilkoblet og mobilsignal −98. Makroen står på. Neon PROD fikk nødvendige rettigheter på den nye tabellen, dokumentert i `237e761`.
