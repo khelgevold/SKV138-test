@@ -10,18 +10,22 @@ self.addEventListener('push', event => {
     icon: '/skv138-icon.png',
     badge: '/skv138-icon.png',
     tag: gateAlert ? data.kind : typeof data.taskId === 'string' ? 'skv138-task-' + data.taskId.slice(0,120) : 'skv138-task',
-    data: { url: gateAlert ? '/' : data.kind === 'skv138-calendar' ? '/?tab=bookinger' : '/?tab=oppgaver' }
+    data: { url: gateAlert ? '/?tab=adgang' : data.kind === 'skv138-calendar' ? '/?tab=bookinger'+(data.bookingId!=null?'&booking='+encodeURIComponent(String(data.bookingId)):'') : '/?tab=oppgaver'+(typeof data.taskId==='string'?'&task='+encodeURIComponent(data.taskId):'') }
   }));
 });
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   event.waitUntil((async () => {
     const url = event.notification.data?.url;
-    const path = ['/', '/?tab=bookinger'].includes(url) ? url : '/?tab=oppgaver';
-    const target = new URL(path, self.location.origin).href;
+    let parsed;
+    try { parsed = new URL(typeof url==='string'?url:'/?tab=oppgaver',self.location.origin); } catch { parsed=new URL('/',self.location.origin); }
+    const tab=parsed.searchParams.get('tab') || (['skv138-gate-contact','skv138-gate-charger','skv138-gate-battery'].includes(event.notification.tag)?'adgang':null);
+    const safe=new URL('/',self.location.origin);
+    if(parsed.origin===self.location.origin && ['adgang','bookinger','oppgaver'].includes(tab)){safe.searchParams.set('tab',tab);for(const key of ['task','booking']){const value=parsed.searchParams.get(key);if(value&&value.length<=200)safe.searchParams.set(key,value);}}
+    const target=safe.href;
     const clientsList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    const existing = clientsList.find(client => new URL(client.url).origin === self.location.origin);
-    if (existing) { await existing.focus(); if ('navigate' in existing) await existing.navigate(target); return; }
+    const existing = clientsList.find(client => {const u=new URL(client.url);return u.origin===self.location.origin && ['/', '/index.html'].includes(u.pathname) && client.frameType!=='nested';});
+    if (existing) { await existing.focus(); existing.postMessage({type:'skv138-push-navigation',url:target}); return; }
     await self.clients.openWindow(target);
   })());
 });

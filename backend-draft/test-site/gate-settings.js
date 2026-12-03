@@ -11,10 +11,10 @@
   const formatTime = new Intl.DateTimeFormat('nb-NO', {
     timeZone: 'Europe/Oslo', dateStyle: 'short', timeStyle: 'medium',
   });
-  let timer, busy = false, available = false, cooldownUntil = 0;
+  let timer, busy = false, available = false, cooldownUntil = 0, showResult = false, hideResult;
 
   function render(test) {
-    log.hidden = !test;
+    log.hidden = true;
     if (!test) {
       status.textContent = 'Ingen test er kjørt ennå.';
       return false;
@@ -39,11 +39,13 @@
     button.disabled = true;
     let again = false;
     try {
-      if (run) status.textContent = 'Sender test til telefonen …';
+      if (run) { showResult = true; clearTimeout(hideResult); status.textContent = 'Sender test til telefonen …'; }
       const { test } = run ? await api('POST', { action: 'start' }) : await api('GET');
       available = true;
       cooldownUntil = test ? Date.parse(test.started_at) + 30_000 : 0;
       again = render(test);
+      if (!showResult) status.textContent = '';
+      else if (!again) { clearTimeout(hideResult); hideResult = setTimeout(()=>{showResult=false;status.textContent='';},10000); }
     } catch (error) {
       available = error.status !== 401 && error.status !== 403 && error.status !== 503;
       if (error.status === 401 || error.status === 403) {
@@ -58,7 +60,7 @@
         again = true;
         status.textContent = 'Sendingen kunne ikke bekreftes. Sjekker om telefonen svarer …';
       } else {
-        status.textContent = 'Kunne ikke hente bomstatus. Lukk og åpne panelet for å prøve igjen.';
+        status.textContent = 'Kunne ikke hente bomstatus. Gå ut av Adgang og tilbake for å prøve igjen.';
       }
     } finally {
       busy = false;
@@ -74,7 +76,8 @@
   const phone = panel.querySelector('[data-gate-phone]');
   const phoneApi = window.parent.__SKV138_GATE_STATUS_API__;
   if (phone && typeof phoneApi === 'function') {
-    const summary = phone.querySelector('[data-gate-phone-summary]');
+    const summary = panel.querySelector('[data-gate-phone-summary]');
+    const contact = panel.querySelector('[data-gate-contact]');
     const details = phone.querySelector('[data-gate-phone-details]');
     const battery = phone.querySelector('[data-gate-phone-battery]');
     const power = phone.querySelector('[data-gate-phone-power]');
@@ -89,11 +92,15 @@
         details.hidden = !reading;
         if (!reading) {
           summary.style.color = '';
-          summary.textContent = 'Venter på første status fra telefonen.';
+          summary.textContent = 'Ukjent';
+          contact.textContent = '';
           return;
         }
-        const time = formatTime.format(Date.parse(reading.receivedAt));
-        summary.textContent = (reading.fresh ? '● Tilkoblet · Sist mottatt ' : '● Ingen fersk kontakt · Sist mottatt ') + time;
+        const date = new Date(reading.receivedAt);
+        const day = new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',dateStyle:'short'});
+        const time = new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',timeStyle:'short'});
+        contact.textContent = '(' + (day.format(date) === day.format(new Date()) ? time.format(date) : formatTime.format(date)) + ')';
+        summary.textContent = reading.fresh ? '● Tilkoblet' : '● Frakoblet';
         summary.style.color = reading.fresh ? '#55b980' : '#ed7773';
         battery.textContent = reading.batteryPercent + ' %';
         power.textContent = reading.externalPower === true
@@ -127,6 +134,7 @@
     else clearTimeout(timer);
   });
   button.addEventListener('click', () => void update(true));
+  if (panel.open) void update(false);
 })();
 
 (() => {
@@ -139,18 +147,21 @@
   const count=panel.querySelector('[data-gate-open-count]');
   const more=panel.querySelector('[data-gate-open-more]');
   const fmt=new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',dateStyle:'short',timeStyle:'short'});
-  const labels={requested:'Forespurt',call_started:'Anrop startet',failed:'Feilet',unconfirmed:'Ubekreftet'};
+  const dayFmt=new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',dateStyle:'short'});
+  const timeFmt=new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',timeStyle:'short'});
+  const labels={requested:'Forespurt',call_started:'Anrop startet – fysisk åpning ubekreftet',failed:'Feilet',unconfirmed:'Ubekreftet'};
   let busy=false, expanded=false, timer, rows=[], sendError='', queued=false, configured=false, healthy=false, countdown;
   function render(){
     log.replaceChildren();
-    for(const entry of rows.slice(0,expanded?100:2)){
+    for(const entry of rows.slice(0,100)){
       const p=document.createElement('p');
-      p.textContent=fmt.format(new Date(entry.requested_at))+' · '+(entry.source==='admin'?'Admin':'Gjest')+' · '+(labels[entry.status]||'Ukjent');
+      const date=new Date(entry.requested_at);
+      p.textContent=(dayFmt.format(date)===dayFmt.format(new Date())?timeFmt.format(date):fmt.format(date))+' · '+(entry.source==='admin'?'Admin':'Gjest')+' · '+(labels[entry.status]||'Ukjent');
       log.append(p);
     }
     if(!rows.length)log.textContent='Ingen forespørsler registrert.';
-    more.hidden=rows.length<=2;
-    more.textContent=expanded?'Vis mindre':'Vis hele bomloggen';
+    log.hidden=!expanded;
+    more.textContent=expanded?'Vis mindre':'Vis mer';
   }
   async function refresh(start=false){
     clearTimeout(timer);
@@ -165,7 +176,7 @@
       }
       const result=await api('GET');
       rows=result.requests||[];
-      count.textContent='Forespørsler i dag: '+result.today;
+      count.textContent='· '+result.today+' i dag';
       render();
       const last=rows[0];
       configured=result.configured; healthy=true;
@@ -173,8 +184,7 @@
       enabled=result.configured&&!cooling;
       if(!result.configured)status.textContent='Åpnemakroen er ikke konfigurert.';
       else if(sendError)status.textContent=sendError;
-      else if(last)status.textContent=labels[last.status]+(last.status==='call_started'?' – bommens fysiske posisjon er ukjent.':'');
-      else status.textContent='Klar til åpneforespørsel.';
+      else status.textContent='';
     }catch{healthy=false;status.textContent='Kunne ikke hente bomloggen. Åpning er deaktivert.';}
     finally{
       busy=false;button.disabled=!enabled;
