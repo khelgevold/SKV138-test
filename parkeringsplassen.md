@@ -1,3 +1,9 @@
+## Gjeldende prioritering 03.12.2026
+Aktivt: fysisk bomtest i helgen, reelt varmevarsel om ca. en uke for pushnavigasjon, kalenderfrigjøring ved sletting. Adgang-design og separat deaktivert dørlåskort gjennomført i PR #18. Ingen bomknapp på Oversikt.
+Neste etter bom: Homey-pilot med egen dørlås hjemme før kjøp til hytta. Foreslått én Advanced Flow med fire innganger: lås opp, lås, hent status, og status-/batteriendring tilbake til SKV138. Kontroller faktisk låsestatus før handling, returner faktisk status, sikker claim før handling; ingen gjestetilgang til hjemmelås. Dynamisk knapp: låst grønn Lås opp, ulåst oransje Lås, ukjent deaktivert. Dørsensor separat hvis tilgjengelig. Ikke implementert. Verifiser støtte for PIN-administrasjon i Homey før kjøp. Fremtidig unike tidsavgrensede booking-PIN-er, automatisk oppretting/endring/sletting ved utsjekk/kansellering, meldingsmal og gjesteportal, permanente familiekoder og manuelle koder for håndverkere/vask, varsel ved feil. Gjesteportal eget senere prosjekt. Øvrige åpne ønsker: egen konto til Melinda (ikke bekreftet), headerbilder. Eldre status nedenfor er historikk.
+
+---
+
 ## Gjeldende oversikt 30.11.2026
 
 Åpent i SKV138: egen produksjonskonto til Melinda (status ikke bekreftet) og headerbilder. Ikke registrerte kalenderbookinger, én natt, Logg ut, fanetittel «SKV138» og iPhone-ikon er implementert. Installert ikon og eventuell sluttkontroll av utlogging kan verifiseres ved behov.
