@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hytteguide · Soleiknutveien 138</title>
+<style>
+:root{color:#20312b;background:#e8ebe3;font:16px/1.55 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0}button,select{font:inherit}
+.shell{max-width:760px;margin:auto;background:#f8f7f0;min-height:100vh}
+.preview{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 24px;background:#e4e9dc}
+select{max-width:100%;padding:7px;border:1px solid #728073;border-radius:6px;background:#fff;color:inherit}
+header{background:#203e34;color:#fff;padding:clamp(24px,6vw,52px)}
+header p{margin:0;color:#d9e8d9}h1,h2,h3{line-height:1.13}
+h1{font:clamp(2rem,7vw,3.8rem)/1.07 Georgia,serif;margin:10px 0}
+h2{font:2rem/1.15 Georgia,serif;margin:0 0 16px}
+h3{margin:0 0 8px}main{padding:24px;padding-bottom:36px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;position:sticky;bottom:0;box-shadow:0 -1px 14px #20312b20}
+nav button{min-height:60px;background:#fff;border:0;border-top:3px solid transparent;color:#284936;font-size:.81rem;padding:6px}
+nav button[aria-current=page]{border-color:#315f49;background:#e8f0e5;font-weight:700}
+.card,details{background:#fff;border:1px solid #d9e0d4;border-radius:12px;margin:0 0 12px;padding:16px}
+details details{margin-top:12px;background:#f8f7f0}summary{cursor:pointer;font-weight:650}p{margin:0 0 10px}p:last-child{margin-bottom:0}
+a{color:#245942}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #b75a26;outline-offset:3px}
+.action{padding:8px 14px;border:1px solid #92a498;border-radius:8px;background:#e9eee7;color:#43594d;font-weight:650;min-height:42px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.small{font-size:.875rem;color:#516258}ul,ol{padding-left:22px}
+</style>
+</head>
+<body>
+<div class="shell">
+<div class="preview">
+<label for="phase">Forhåndsvisning</label>
+<select id="phase">
+<option value="before">Før ankomst</option><option value="during">Under oppholdet</option>
+<option value="departure">Avreisedagen</option><option value="after">Etter utsjekk</option>
+<option value="expired">Etter 30 dager</option><option value="cancelled">Kansellert</option>
+</select>
+<label for="season">Sesong</label>
+<select id="season"><option value="winter">Vinter</option><option value="summer">Sommer</option></select>
+</div>
+<header><p>Hytteguide · Sirdal</p><h1>Soleiknutveien 138</h1><p id="dates">Eksempelopphold · 12.–15. februar</p></header>
+<main id="content" tabindex="-1"></main>
+<nav aria-label="Gjesteportal">
+<button data-page="stay">Oppholdet mitt</button><button data-page="guide">Hyttepermen</button>
+<button data-page="activities">Ting å gjøre</button><button data-page="extras">Tillegg</button>
+</nav>
+</div>
+<script>
+const card = (title, body) => `<section class="card"><h3>${title}</h3>${body}</section>`;
+const section = (title, body) => `<details><summary>${title}</summary>${body}</details>`;
+const directions = '<p>4443 Tjørhom. Kjør mot Sinnes Fjellstue og fortsett forbi bygget mot hyttefeltet. Google Maps tar dere til området. Se kartet i veibeskrivelsen for den siste delen.</p><p><a href="https://sites.google.com/view/skv138/home-back/directions" target="_blank" rel="noopener">Se veibeskrivelse og kart</a></p>';
+const parking = '<p>Maks to biler ved hytta. Bruk fellesparkeringen på hyttefeltet hvis dere har flere biler eller får besøk.</p>';
+const gate = '<p>Fjernkontrollen ligger på spisebordet. Bommen åpner automatisk ved utkjøring.</p><p><button class="action" disabled>Åpne bom</button></p>' +
+  section('Får du ikke opp bommen?', '<ol><li>Send SMS med åpnekommandoen til bommens SMS-nummer.</li><li>Ring nummeret som står på bommen.</li><li>Ring Krister.</li></ol>');
+const wifi = '<p><strong>Nettverk:</strong> Hytteguide-gjest<br><strong>Passord:</strong> eksempelpassord <span class="small">· eksempelverdier</span></p><p>Hvis nettet faller ut, trekk ut strømmen til Nokia-ruteren i vinduskarmen på soverommet i andre etasje, vent ca. 10 sekunder og koble den til igjen.</p>';
+const waste = '<p>Lever alt sortert avfall på fellesstasjonen, omtrent 350 meter etter bommen på høyre side når dere kjører ut.</p>';
+const checkout = '<ul><li>Start oppvaskmaskinen på Auto og tørk bort synlig søl.</li><li>Ta med matvarer og lever søppel, flasker og bokser på sorteringsstasjonen.</li><li>Legg brukte håndklær ved vaskemaskinen.</li><li>Lukk vinduer og innerdører. Lås ytterdøren, terrassedøren og boden. Løft håndtaket på terrassedøren for å låse.</li><li>Slå av lys og elektriske apparater.</li><li>Legg nøkkelen tilbake i nøkkelboksen, bomåpneren på bordet og lånte heiskort på hyllen.</li></ul>';
+const guide = [
+  ['Ankomst, adkomst og parkering', directions + parking],
+  ['Wi-Fi', wifi],
+  ['Kjøkken, bad og drikkevann', '<p>Springvannet kan drikkes. Håndsåpe, toalettpapir og håndklær er tilgjengelig. Oppvasktabletter ligger i avfallsskuffen. Flytt kaffemaskinen fri fra overskapene før bruk. Vaskemaskin og tørketrommel står i boden i første etasje.</p>'],
+  ['Oppvarming, bod og utstyr', '<p>Termostater og panelovner kan justeres manuelt. Ved, grillutstyr, snøskuffer og akematter finnes ved hytta eller i boden. Grillspyd ligger i skapet over platetoppen.</p>'],
+  ['Sikkerhetsutstyr', '<p>Brannslukningsapparatet står i boden i første etasje. Førstehjelpsutstyr ligger i øverste skuff på badet i første etasje.</p>'],
+  ['Underholdning og hund', '<p>Sonos virker når dere er på hyttas Wi-Fi. PlayStation, Wii og brettspill kan brukes. Logg ut av strømmetjenester før avreise. Hundeskålene kan stå på flisene i gangen.</p>'],
+  ['Brøyting og snørydding', '<p>Veiene brøytes ved behov. Hold gårdsplassen tilgjengelig for brøytemannskapene. Terrassen måkes av gjestene ved behov.</p>'],
+  ['Husregler', '<p>Ta hensyn til naboene. Fester og røyking er ikke tillatt. Oppbevar ski ute eller i boden, og bruk alltid sengetøy. Gi verten beskjed hvis noe skades eller mangler.</p>'],
+  ['Avfall og kildesortering', waste],
+  ['Utsjekksliste', checkout]
+];
+const winter = card('Alpint', '<p>Sirdal Fjellpark (Ålsheia og Tjørhomfjellet), Fidjeland og Ådneram. Lånekort ligger på hyllen mot stua og kjøkkenet.</p><p><a href="https://fnugg.no/sirdal/" target="_blank" rel="noopener">Heis- og løypestatus for Sirdal Fjellpark</a></p>') + card('Langrenn og aking', '<p>Langrennsløypene starter bak hytta. Akematter ligger i boden.</p>');
+const summer = card('Turer i Sirdal', '<p>Prøv Røseknuten, Kjerag eller stiene rett utenfor hytta. Det er også muligheter for sykling, bading og fisking.</p>') + card('Sommeraktiviteter', '<p>Klatrepark, mountain cart, frisbeegolf, golf og fotballgolf.</p>');
+const actions = '<div class="actions"><button class="action" disabled>Bestill</button><button class="action" disabled>Betal</button></div>';
+const extras = card('Badestamp · 1 000 kr', '<p>Kan bestilles for oppholdet. Veiledningen åpnes når statusen på bookingen viser at stamp er avtalt eller kjøpt.</p>' + actions) +
+  card('Sengetøy · 150 kr', '<p>Allerede avtalt i denne eksempelbookingen.</p>' + section('Informasjon om sengetøy', '<p>Bruk sengetøy på madrasser og dyner. Legg brukt sengetøy foran vaskemaskinen før avreise.</p>')) +
+  card('Elbillading · 250 kr', '<p>Fast pris for oppholdet.</p>' + actions);
+const endViews = {
+  after: '<h2>Takk for oppholdet</h2>' + card('Kvitteringer', '<p>Stripe-kvitteringer vises her i 30 dager etter utsjekk. Eksempelbookingen har ingen Stripe-betalinger.</p>') + card('Totalt ladet', '<p>28,4 kWh <span class="small">· eksempelverdi</span></p>'),
+  expired: '<h2>Gjestelenken er utløpt</h2><p>Ta kontakt med verten hvis du har spørsmål om oppholdet.</p>',
+  cancelled: '<h2>Oppholdet er kansellert</h2>' + card('Kvitteringer', '<p>Eventuelle Stripe-kvitteringer er tilgjengelige i 30 dager etter kansellering. Denne eksempelbookingen har ingen.</p>')
+};
+const phase = document.querySelector('#phase');
+const season = document.querySelector('#season');
+const content = document.querySelector('#content');
+const nav = document.querySelector('nav');
+let page = 'stay';
+
+function render() {
+  const phaseKey = phase.value;
+  const isWinter = season.value === 'winter';
+  document.querySelector('#dates').textContent = isWinter ? 'Eksempelopphold · 12.–15. februar' : 'Eksempelopphold · 12.–15. juli';
+  nav.hidden = Object.hasOwn(endViews, phaseKey);
+  nav.style.display = nav.hidden ? 'none' : '';
+  season.disabled = nav.hidden;
+  if (nav.hidden) {
+    content.innerHTML = endViews[phaseKey];
+    return;
+  }
+  const stay = {
+    before: '<h2>Før ankomst</h2>' + card('Innsjekking fra kl. 16.00', directions + parking) + card('Bom og adkomst', gate) + card('Tillegg til oppholdet', '<p>Sengetøy er allerede avtalt. Stamp og elbillading kan bestilles.</p><button class="action" data-go="extras">Se tillegg</button>'),
+    during: '<h2>Under oppholdet</h2>' + card('Wi-Fi', wifi) + card('Bom og adkomst', gate) + card('Tillegg til oppholdet', '<p>Sengetøy er avtalt.</p><button class="action" data-go="extras">Se tillegg</button>') + card('Ting å gjøre', '<button class="action" data-go="activities">Se aktiviteter for oppholdet</button>'),
+    departure: '<h2>Avreise i dag</h2>' + card('Utsjekking innen kl. 12.00', checkout + waste) + card('Bom og adkomst', gate)
+  };
+  const views = {
+    stay: stay[phaseKey],
+    guide: '<h2>Hyttepermen</h2>' + guide.map(([title, body]) => section(title, body)).join(''),
+    activities: '<h2>Ting å gjøre</h2>' + (isWinter ? winter + section('Se sommeraktiviteter', summer) : summer + section('Se vinteraktiviteter', winter)) + card('Hele året', '<p>Butikker, kaféer og spisesteder på Sinnes og Tonstad. Nærmeste dagligvare er Joker Sinnes.</p>'),
+    extras: '<h2>Tillegg</h2>' + extras
+  };
+  content.innerHTML = views[page];
+  for (const button of nav.querySelectorAll('button')) {
+    if (button.dataset.page === page) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  }
+}
+function go(nextPage) {
+  page = nextPage;
+  render();
+  window.scrollTo(0, 0);
+  content.focus({preventScroll: true});
+}
+nav.addEventListener('click', event => {
+  const button = event.target.closest('[data-page]');
+  if (button) go(button.dataset.page);
+});
+content.addEventListener('click', event => {
+  const button = event.target.closest('[data-go]');
+  if (button) go(button.dataset.go);
+});
+phase.addEventListener('change', () => go('stay'));
+season.addEventListener('change', render);
+render();
+</script>
+</body>
+</html>
