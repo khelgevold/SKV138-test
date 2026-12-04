@@ -2251,6 +2251,49 @@ addStock=function(){if(stockKind!=='Privat')return skvShoppingAddStockBase();con
 async function copyHomeyCalendar(){const url=window.parent.__SKV138_CALENDAR_URL__;const status=$('homeyCalendarStatus');if(!url){status.textContent='Kalenderadresse er ikke tilgjengelig for denne kontoen ennå.';return;}try{await navigator.clipboard.writeText(url);status.textContent='Kalenderadresse kopiert';}catch{status.textContent=url;}}
 
 
+
+const renderBookingsBeforeGuestPreview = renderBookings;
+renderBookings = function () {
+  renderBookingsBeforeGuestPreview();
+  const booking = state.bookings.find(item => item.id === selected);
+  const actions = document.querySelector('#bookingOpen .booking-actions');
+  if (!booking || !actions || actions.querySelector('[data-guest-preview]')) return;
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.guestPreview = '';
+  button.textContent = 'Vis som gjest';
+  button.onclick = () => openGuestPreview(booking);
+  actions.append(button);
+};
+
+function openGuestPreview(booking) {
+  const snapshot = {
+    start: booking.start, end: booking.end, checkin: booking.checkin, checkout: booking.checkout,
+    cancelled: Boolean(booking.cancelled),
+    stamp: Boolean(booking.stamp), linen: Boolean(booking.linen), charger: Boolean(booking.charger)
+  };
+  const dialog = document.createElement('dialog');
+  dialog.setAttribute('aria-label', 'Vis som gjest');
+  dialog.style.cssText = 'width:min(100%,560px);max-width:100%;margin:auto;padding:0;border:0;border-radius:12px';
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.textContent = 'Lukk forhåndsvisning';
+  close.style.margin = '8px';
+  close.onclick = () => dialog.close();
+  const frame = document.createElement('iframe');
+  frame.title = 'Forhåndsvisning av gjesteportalen';
+  frame.style.cssText = 'display:block;width:100%;height:78dvh;border:0';
+  frame.addEventListener('load', () => {
+    frame.contentWindow.postMessage({type:'skv138-guest-preview', booking:snapshot}, location.origin);
+  });
+  frame.src = './hytteguide.html';
+  dialog.append(close, frame);
+  dialog.addEventListener('close', () => dialog.remove(), {once:true});
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
 render();
 // Restore the last main tab after a refresh; sessionStorage contains UI state only.
 try { const previousTab=window.sessionStorage.getItem('skv138-test-active-tab'); if(['bookinger','kalender','adgang','oppgaver','lager','mer'].includes(previousTab)) show(previousTab); } catch {}

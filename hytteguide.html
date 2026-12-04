@@ -99,10 +99,20 @@ const guide = [
 const winter = card('Alpint', '<p>Sirdal Fjellpark (Ålsheia og Tjørhomfjellet), Fidjeland og Ådneram. Lånekort ligger på hyllen mot stua og kjøkkenet.</p><p><a href="https://fnugg.no/sirdal/" target="_blank" rel="noopener">Heis- og løypestatus for Sirdal Fjellpark</a></p>') + card('Langrenn og aking', '<p>Langrennsløypene starter bak hytta. Akematter ligger i boden.</p>');
 const summer = card('Turer i Sirdal', '<p>Prøv Røseknuten, Kjerag eller stiene rett utenfor hytta. Det er også muligheter for sykling, bading og fisking.</p>') + card('Sommeraktiviteter', '<p>Klatrepark, mountain cart, frisbeegolf, golf og fotballgolf.</p>');
 const extraCard = (icon, title, body) => `<section class="card extra-card"><span class="extra-icon" aria-hidden="true">${icon}</span><div><h3>${title}</h3>${body}</div></section>`;
-const extras = extraCard('♨', 'Stamp', '<p><span class="included">Inkludert</span></p>' + section('Bruksanvisning', '<p>Her vises bruksanvisningen når den er lagt inn i SKV138.</p>')) +
-  extraCard('▱', 'Sengetøy med håndklær', '<p>150 kr per sett</p><button class="action" disabled>Velg antall</button>') +
-  extraCard('⚡', 'Elbillading', '<p>250 kr per opphold</p><button class="action" disabled>Legg til</button>') +
-  '<p><button class="action" disabled>Bestill og betal</button></p>';
+const example = {stamp:true, linen:false, charger:false, checkin:'16:00', checkout:'12:00'};
+let booking = null;
+const dateFormat = new Intl.DateTimeFormat('nb-NO', {dateStyle:'medium', timeZone:'UTC'});
+const displayDate = value => dateFormat.format(new Date(value + 'T12:00:00Z'));
+const clock = value => /^\d{2}:\d{2}$/.test(value) ? value.replace(':','.') : '–';
+
+function renderExtras(stay) {
+  const included = '<p><span class="included">Inkludert</span></p>';
+  const choice = (price, button) => '<p>' + price + '</p><button class="action" disabled>' + button + '</button>';
+  return extraCard('♨', 'Stamp', stay.stamp ? included + section('Bruksanvisning', '<p>Her vises bruksanvisningen når den er lagt inn i SKV138.</p>') : choice('1 000 kr per opphold', 'Legg til')) +
+    extraCard('▱', 'Sengetøy med håndklær', stay.linen ? included + section('Informasjon om sengetøy', '<p>Legg brukt sengetøy foran vaskemaskinen før avreise.</p>') : choice('150 kr per sett', 'Velg antall')) +
+    extraCard('⚡', 'Elbillading', stay.charger ? included : choice('250 kr per opphold', 'Legg til')) +
+    (stay.stamp && stay.linen && stay.charger ? '' : '<p><button class="action" disabled>Bestill og betal</button></p>');
+}
 const endViews = {
   after: '<h2>Takk for oppholdet</h2>' + card('Kvitteringer', '<p>Stripe-kvitteringer vises her i 30 dager etter utsjekk. Eksempelbookingen har ingen Stripe-betalinger.</p>') + card('Totalt ladet', '<p>28,4 kWh <span class="small">· eksempelverdi</span></p>'),
   expired: '<h2>Gjestelenken er utløpt</h2><p>Ta kontakt med verten hvis du har spørsmål om oppholdet.</p>',
@@ -116,13 +126,16 @@ let page = 'stay';
 
 function render() {
   const phaseKey = phase.value;
+  const stayData = booking || example;
+  const arrival = clock(stayData.checkin);
+  const departure = clock(stayData.checkout);
   const isWinter = season.value === 'winter';
-  document.querySelector('#dates').textContent = isWinter ? 'Eksempelopphold · 12.–15. februar' : 'Eksempelopphold · 12.–15. juli';
+  document.querySelector('#dates').textContent = booking ? displayDate(booking.start) + ' – ' + displayDate(booking.end) : (isWinter ? 'Eksempelopphold · 12.–15. februar' : 'Eksempelopphold · 12.–15. juli');
   nav.hidden = Object.hasOwn(endViews, phaseKey);
   nav.style.display = nav.hidden ? 'none' : '';
   season.disabled = nav.hidden;
   if (nav.hidden) {
-    content.innerHTML = endViews[phaseKey];
+    content.innerHTML = booking ? endViews[phaseKey].replace(/<section class="card"><h3>Totalt ladet<\/h3>.*?<\/section>/, '').replace(/ (Eksempelbookingen har ingen Stripe-betalinger\.|Denne eksempelbookingen har ingen\.)/, '') : endViews[phaseKey];
     document.querySelector('#hero').hidden = true;
     document.querySelector('#dates').hidden = true;
     return;
@@ -133,15 +146,15 @@ function render() {
   hero.setAttribute('aria-label', phaseKey === 'before' ? 'Illustrasjon av fjellhytte i vinterlandskap' : 'Illustrasjon av fjellandskap');
   document.querySelector('#dates').hidden = page !== 'stay';
   const stay = {
-    before: '<h2>5 dager til ankomst</h2><section class="quick"><h3>Innsjekk kl. 16.00</h3></section><div class="arrival-actions"><a class="primary" href="https://sites.google.com/view/skv138/home-back/directions" target="_blank" rel="noopener">Veibeskrivelse <span aria-hidden="true">›</span></a>' + gate(false) + '</div>' + section('Dette finnes på hytta', '<p>Toalettpapir, kjøkkenhåndklær, badehåndklær og krydder.</p>') + section('Parkering', parking),
-    during: '<h2>Under oppholdet</h2>' + gate(true) + card('Wi-Fi', wifi) + '<section class="quick"><h3>Utsjekk kl. 12.00</h3></section>' + section('Utsjekksliste', checkout),
-    departure: '<h2>Avreise i dag</h2>' + card('Utsjekking innen kl. 12.00', checkout + waste) + gate(true)
+    before: '<h2>' + (booking ? 'Før ankomst' : '5 dager til ankomst') + '</h2><section class="quick"><h3>Innsjekk kl. ' + arrival + '</h3></section><div class="arrival-actions"><a class="primary" href="https://sites.google.com/view/skv138/home-back/directions" target="_blank" rel="noopener">Veibeskrivelse <span aria-hidden="true">›</span></a>' + gate(false) + '</div>' + section('Dette finnes på hytta', '<p>Toalettpapir, kjøkkenhåndklær, badehåndklær og krydder.</p>') + section('Parkering', parking),
+    during: '<h2>Under oppholdet</h2>' + gate(true) + card('Wi-Fi', wifi) + '<section class="quick"><h3>Utsjekk kl. ' + departure + '</h3></section>' + section('Utsjekksliste', checkout),
+    departure: '<h2>Avreise i dag</h2>' + card('Utsjekking innen kl. ' + departure, checkout + waste) + gate(true)
   };
   const views = {
     stay: stay[phaseKey],
     guide: '<h2>Hyttepermen</h2>' + guide.map(([title, body]) => section(title, body)).join(''),
     activities: '<h2>Ting å gjøre</h2>' + (isWinter ? winter + section('Se sommeraktiviteter', summer) : summer + section('Se vinteraktiviteter', winter)) + card('Hele året', '<p>Butikker, kaféer og spisesteder på Sinnes og Tonstad. Nærmeste dagligvare er Joker Sinnes.</p>'),
-    extras: '<h2>Tillegg</h2>' + extras
+    extras: '<h2>Tillegg</h2>' + renderExtras(stayData)
   };
   content.innerHTML = views[page];
   for (const button of nav.querySelectorAll('button')) {
@@ -165,6 +178,23 @@ content.addEventListener('click', event => {
 });
 phase.addEventListener('change', () => go('stay'));
 season.addEventListener('change', render);
+window.addEventListener('message', event => {
+  if (window.parent === window || event.source !== window.parent || event.origin !== location.origin ||
+      event.data?.type !== 'skv138-guest-preview') return;
+  const snapshot = event.data.booking;
+  const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    Number.isFinite(Date.parse(value));
+  if (!snapshot || !validDate(snapshot.start) || !validDate(snapshot.end)) return;
+  booking = snapshot;
+  const month = Number(booking.start.slice(5, 7));
+  season.value = month >= 5 && month <= 10 ? 'summer' : 'winter';
+  go('stay');
+  if (booking.cancelled) {
+    phase.value = 'cancelled';
+    render();
+  }
+});
+
 render();
 </script>
 </body>

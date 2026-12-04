@@ -1,4 +1,4 @@
-import { writeFile } from "node:fs/promises";
+import { copyFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
@@ -35,6 +35,8 @@ await build({
     }
   }]
 });
+
+await copyFile(new URL("../hytteguide.html", import.meta.url), new URL("hytteguide.html", publish));
 
 await writeFile(
   new URL("_redirects", publish),
