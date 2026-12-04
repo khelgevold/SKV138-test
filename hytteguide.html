@@ -294,7 +294,7 @@ async function loadGuestLink() {
       previous = next;
       guestError = '';
       booking = data.booking || null;
-      guestLanguage = data.guestLanguage || '';
+      guestLanguage = data.guestLanguage ?? guestLanguage;
       language = resolveGuestGuideLanguage(remembered, guestLanguage, browserLanguages);
       phase.value = data.phase;
       publishedSections = data.sections;
