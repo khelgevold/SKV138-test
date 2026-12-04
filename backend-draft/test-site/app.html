@@ -2288,6 +2288,34 @@ renderBookings = function () {
   button.textContent = 'Vis som gjest';
   button.onclick = () => openGuestPreview(booking);
   actions.append(button);
+  if (booking.cancelled) return;
+  const copy = document.createElement('button');
+  copy.type = 'button';
+  copy.textContent = 'Kopier gjestelenke';
+  const status = document.createElement('span');
+  status.setAttribute('role', 'status');
+  copy.onclick = async () => {
+    copy.disabled = true;
+    try {
+      await skv138TestBridge.whenIdle();
+      if (skv138TestBridge.getStatus().blocked) throw new Error('Pending booking conflict');
+      const {url} = await window.parent.__SKV138_GUEST_LINK_API__(booking.id);
+      try {
+        await navigator.clipboard.writeText(url);
+        status.textContent = 'Gjestelenken er kopiert.';
+      } catch {
+        const field = document.createElement('input');
+        field.value = url;
+        field.readOnly = true;
+        field.setAttribute('aria-label', 'Gjestelenke');
+        status.replaceChildren(field);
+        field.select();
+      }
+    } catch {
+      status.textContent = 'Kunne ikke hente gjestelenken. Kontroller at bookingen er aktiv og at gjesteportalen er konfigurert.';
+    } finally { copy.disabled = false; }
+  };
+  actions.append(copy, status);
 };
 
 function openGuestPreview(booking) {

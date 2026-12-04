@@ -1,4 +1,4 @@
-import { copyFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
@@ -37,6 +37,10 @@ await build({
 });
 
 await copyFile(new URL("../hytteguide.html", import.meta.url), new URL("hytteguide.html", publish));
+
+await mkdir(new URL("gjest/", publish), { recursive: true });
+const guestHtml = await readFile(new URL("../hytteguide.html", import.meta.url), "utf8");
+await writeFile(new URL("gjest/index.html", publish), guestHtml.replaceAll('src="./guest-guide-', 'src="/guest-guide-'));
 
 await writeFile(
   new URL("_redirects", publish),

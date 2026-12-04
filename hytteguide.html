@@ -2,6 +2,8 @@
 <html lang="nb">
 <head>
 <meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hytteguide · Soleiknutveien 138</title>
 <style>
@@ -53,6 +55,7 @@ nav button[aria-current=page]{background:#e0ebd9;color:#21492c}
 .guide-image{display:block;width:100%;height:auto;max-height:420px;object-fit:contain;object-position:left;border-radius:8px;margin:12px 0}
 .included{display:inline-block;border-radius:7px;background:#dcead6;color:#21492c;padding:2px 8px;font-weight:700;font-size:.85rem}
 #dates{color:#516258;margin:0 0 9px;font-size:.85rem}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -116,6 +119,9 @@ const arrivalAction = () => {
 const extraCard = (icon, title, body) => `<section class="card extra-card"><span class="extra-icon" aria-hidden="true">${icon}</span><div><h3>${title}</h3>${body}</div></section>`;
 const example = {stamp:true, linen:false, charger:false, checkin:'16:00', checkout:'12:00'};
 let booking = null;
+const guestMode = /^\/gjest(?:\/index\.html|\/)?$/.test(location.pathname);
+let guestLanguage = '';
+let guestError = guestMode ? 'loading' : '';
 const languageSelect = document.querySelector('#language');
 const storageKey = 'skv138-guest-guide-language';
 let remembered = '';
@@ -134,7 +140,7 @@ const fixed = key => guestGuideFixedLabel(language, key);
 const dateFormatter = () => new Intl.DateTimeFormat(language, {dateStyle:'medium', timeZone:'UTC'});
 languageSelect.addEventListener('change', () => {
   remembered = supportedGuestGuideLanguage(languageSelect.value);
-  language = resolveGuestGuideLanguage(remembered, booking?.guestLanguage, browserLanguages);
+  language = resolveGuestGuideLanguage(remembered, booking?.guestLanguage || guestLanguage, browserLanguages);
   if (window.parent === window) {
     try { localStorage.setItem(storageKey, remembered); } catch {}
   }
@@ -157,7 +163,7 @@ function renderEnd(phase) {
   if (phase === 'expired') return '<h2>' + fixed('expired') + '</h2><p>' + fixed('contact') + '</p>';
   const cancelled = phase === 'cancelled';
   const receipts = card(fixed('receipts'), '<p>' + fixed(cancelled ? 'cancelReceiptWindow' : 'receiptWindow') + '</p>');
-  const energy = !cancelled && !booking ? card(fixed('chargeTotal'), '<p>' +
+  const energy = !cancelled && !booking && !guestMode ? card(fixed('chargeTotal'), '<p>' +
     new Intl.NumberFormat(language).format(28.4) + ' kWh <span class="small">· ' + fixed('sample') + '</span></p>') : '';
   return '<h2>' + fixed(cancelled ? 'cancelled' : 'thanks') + '</h2>' + receipts + energy;
 }
@@ -179,6 +185,15 @@ function render() {
       fixed(option.value === 'expired' ? 'expiryOption' : option.value);
   }
   for (const option of season.options) option.text = fixed(option.value);
+  if (guestMode && guestError) {
+    nav.hidden = true;
+    document.querySelector('#hero').hidden = true;
+    document.querySelector('#dates').hidden = true;
+    content.innerHTML = guestError === 'loading' ? '' : guestError === 'unavailable'
+      ? '<h2>' + fixed('contact') + '</h2>'
+      : renderEnd('expired');
+    return;
+  }
   const phaseKey = phase.value;
   const stayData = booking || example;
   const arrival = clock(stayData.checkin);
@@ -235,7 +250,7 @@ content.addEventListener('click', event => {
 phase.addEventListener('change', () => go('stay'));
 season.addEventListener('change', render);
 window.addEventListener('message', event => {
-  if (window.parent === window || event.source !== window.parent || event.origin !== location.origin ||
+  if (guestMode || window.parent === window || event.source !== window.parent || event.origin !== location.origin ||
       event.data?.type !== 'skv138-guest-preview') return;
   const snapshot = event.data.booking;
   const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
@@ -254,7 +269,58 @@ window.addEventListener('message', event => {
   }
 });
 
-render();
+async function loadGuestLink() {
+  let previous = '';
+  let pending = false;
+  const refresh = async () => {
+    if (pending || document.hidden) return;
+    pending = true;
+    try {
+      const token = location.hash.slice(1);
+      const response = token && await fetch('/.netlify/functions/skv138-guest-access', {
+        method:'POST', credentials:'omit', cache:'no-store',
+        headers:{'Content-Type':'application/json'}, body:JSON.stringify({token}),
+        signal:AbortSignal.timeout(8000)
+      });
+      if (!response || !response.ok) {
+        guestError = !response || response.status === 404 ? 'invalid' : 'unavailable';
+        previous = '';
+        render();
+        return;
+      }
+      const data = await response.json();
+      const next = JSON.stringify(data);
+      if (next === previous) return;
+      previous = next;
+      guestError = '';
+      booking = data.booking || null;
+      guestLanguage = data.guestLanguage || '';
+      language = resolveGuestGuideLanguage(remembered, guestLanguage, browserLanguages);
+      phase.value = data.phase;
+      publishedSections = data.sections;
+      publishedTranslations = data.translations;
+      if (booking) {
+        const month = Number(booking.start.slice(5, 7));
+        season.value = month >= 5 && month <= 10 ? 'summer' : 'winter';
+      }
+      render();
+    } catch {
+      guestError = 'unavailable';
+      previous = '';
+      render();
+    } finally { pending = false; }
+  };
+  document.querySelector('.preview').hidden = true;
+  nav.hidden = true;
+  document.querySelector('#hero').hidden = true;
+  document.addEventListener('visibilitychange', refresh);
+  window.addEventListener('hashchange', refresh);
+  window.setInterval(refresh, 20000);
+  await refresh();
+}
+
+if (guestMode) loadGuestLink();
+else render();
 </script>
 </body>
 </html>
