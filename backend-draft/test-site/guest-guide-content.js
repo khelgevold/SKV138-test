@@ -30,3 +30,11 @@ function guestGuideUrl(value) {
   const url = new URL(value);
   return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
 }
+
+const guestGuideTranslationFields = ['title', 'text', 'imageAlt', 'attachmentLabel'];
+function guestGuideTranslationSource(section) {
+  return Object.fromEntries(guestGuideTranslationFields.map(field => [field, section[field] ?? '']));
+}
+function guestGuideTranslationRevision(section) {
+  return JSON.stringify(guestGuideTranslationSource(section));
+}

@@ -2308,7 +2308,7 @@ function openGuestPreview(booking) {
   frame.title = 'Forhåndsvisning av gjesteportalen';
   frame.style.cssText = 'display:block;width:100%;height:78dvh;border:0';
   frame.addEventListener('load', () => {
-    frame.contentWindow.postMessage({type:'skv138-guest-preview', booking:snapshot, sections:guestGuideSections(state.settings.guestGuideSections)}, location.origin);
+    frame.contentWindow.postMessage({type:'skv138-guest-preview', booking:snapshot, sections:guestGuideSections(state.settings.guestGuideSections), translations:state.settings.guestGuideTranslations}, location.origin);
   });
   frame.src = './hytteguide.html';
   dialog.append(close, frame);
@@ -2340,4 +2340,4 @@ window.skvNavigateFromPush=function(destination){
  }
 };
 if(!hytteStoragePersistent)hytteShowStorageWarning();
-</script><script src="./calendar-ui.js"></script><script src="./gate-settings.js"></script><script src="./mesk-finance.js"></script><script src="./guest-guide-content.js"></script><script src="./guest-guide-languages.js"></script><script src="./guest-guide-editor.js"></script></body></html>
+</script><script src="./calendar-ui.js"></script><script src="./gate-settings.js"></script><script src="./mesk-finance.js"></script><script src="./guest-guide-content.js"></script><script src="./guest-guide-languages.js"></script><script src="./guest-guide-translation.js"></script><script src="./guest-guide-editor.js"></script></body></html>

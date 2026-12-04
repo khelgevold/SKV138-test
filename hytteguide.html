@@ -83,12 +83,13 @@ const section = (title, body) => `<details><summary>${title}</summary>${body}</d
 const gate = (inStay) => '<p><button class="primary' + (inStay ? ' gate-ready' : '') + '" disabled>' + label('gate') + ' <span aria-hidden="true">›</span></button></p>' +
   section('Får du ikke opp bommen?', '<ol><li>Send SMS med åpnekommandoen til bommens SMS-nummer.</li><li>Ring nummeret som står på bommen.</li><li>Ring Krister.</li></ol>');
 let publishedSections;
+let publishedTranslations;
 const escapeText = text => String(text ?? '').replace(/[&<>"']/g, char => ({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
 })[char]);
 const visibleSections = () => guestGuideSections(publishedSections).filter(item => item && !item.hidden);
 const entryById = id => visibleSections().find(item => item.id === id);
-const bodyFor = entry => {
+const bodyFor = (entry, textLanguage) => {
   const image = guestGuideUrl(entry.imageUrl);
   const link = (url, label) => {
     const safeUrl = guestGuideUrl(url);
@@ -96,9 +97,15 @@ const bodyFor = entry => {
   };
   const paragraphs = escapeText(entry.text).split('\n').filter(Boolean).map(line => '<p>' + line + '</p>').join('');
   const picture = image ? '<img class="guide-image" src="' + escapeText(image) + '" alt="' + escapeText(entry.imageAlt) + '" loading="lazy" referrerpolicy="no-referrer">' : '';
-  return '<div lang="nb">' + paragraphs + picture + link(entry.url, 'Åpne lenke') + link(entry.attachmentUrl, entry.attachmentLabel || 'Åpne vedlegg') + '</div>';
+  return '<div lang="' + textLanguage + '">' + paragraphs + picture + link(entry.url, 'Åpne lenke') + link(entry.attachmentUrl, entry.attachmentLabel || 'Åpne vedlegg') + '</div>';
 };
-const renderEntry = (entry, layout = section) => entry ? layout('<span lang="nb">' + escapeText(entry.title) + '</span>', bodyFor(entry)) : '';
+const renderEntry = (entry, layout = section) => {
+  if (!entry) return '';
+  const translated = language !== 'nb' && publishedTranslations?.[language]?.[entry.id]?.values;
+  const textLanguage = translated ? language : 'nb';
+  const display = translated ? {...entry, ...translated} : entry;
+  return layout('<span lang="' + textLanguage + '">' + escapeText(display.title) + '</span>', bodyFor(display, textLanguage));
+};
 const guideCategory = (category, layout = section) => visibleSections().filter(item => item.category === category).map(item => renderEntry(item, layout)).join('');
 const selectedExtra = id => renderEntry(entryById(id));
 const arrivalAction = () => {
@@ -223,6 +230,7 @@ window.addEventListener('message', event => {
   booking = snapshot;
   language = resolveGuestGuideLanguage(remembered, booking.guestLanguage, browserLanguages);
   publishedSections = event.data.sections;
+  publishedTranslations = event.data.translations;
   const month = Number(booking.start.slice(5, 7));
   season.value = month >= 5 && month <= 10 ? 'summer' : 'winter';
   go('stay');

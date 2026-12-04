@@ -89,6 +89,20 @@ function openGuestGuideEditor() {
   submit.className = 'primary';
   submit.textContent = 'Lagre endringer';
   footer.append(submit);
+  const status = document.createElement('p');
+  status.setAttribute('role', 'status');
+  const retry = action('Oppdater oversettelser', syncGuestGuideTranslations);
+  function refreshTranslationStatus() {
+    const pending = guestGuideTargetLanguages.map(language => {
+      const count = guestGuidePending(language).length;
+      return count ? guestGuideLanguages[language].name + ' (' + count + ')' : '';
+    }).filter(Boolean);
+    status.textContent = [guestGuideTranslationNotice, pending.length ? 'Venter: ' + pending.join(', ') : 'Alle språk er oppdatert.'].filter(Boolean).join(' ');
+    retry.disabled = Boolean(guestGuideTranslationTask) || !pending.length;
+    submit.disabled = Boolean(guestGuideTranslationTask);
+  }
+  guestGuideTranslationStatus.addEventListener('change', refreshTranslationStatus);
+  refreshTranslationStatus();
   form.onsubmit = event => {
     event.preventDefault();
     const sections = draft.map(({title, url, imageUrl, imageAlt, attachmentUrl, attachmentLabel, ...section}) => ({
@@ -102,13 +116,19 @@ function openGuestGuideEditor() {
     }
     const previous = state.settings.guestGuideSections;
     state.settings.guestGuideSections = sections;
-    if (save()) dialog.close();
+    if (save()) {
+      refreshTranslationStatus();
+      syncGuestGuideTranslations();
+    }
     else if (previous === undefined) delete state.settings.guestGuideSections;
     else state.settings.guestGuideSections = previous;
   };
-  form.append(list, footer);
+  form.append(list, footer, status, retry);
   dialog.append(heading, form);
-  dialog.addEventListener('close', () => dialog.remove(), {once:true});
+  dialog.addEventListener('close', () => {
+    guestGuideTranslationStatus.removeEventListener('change', refreshTranslationStatus);
+    dialog.remove();
+  }, {once:true});
   document.body.append(dialog);
   renderSections();
   dialog.showModal();
