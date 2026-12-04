@@ -464,7 +464,7 @@ function renderBookings(){const all=state.bookings.slice().sort((a,b)=>b.start.l
 function bookingForm(b){let edit=!!b;let x=b||{name:'',platform:'Finn.no',start:'',end:'',checkin:state.settings.checkin,checkout:state.settings.checkout,gross:'',fee:0,guests:1,stamp:false,charger:false,linen:false};$('bookingDetail').innerHTML=`<div class="card" id="bookingForm"><h2>${edit?'Rediger booking':'Ny booking'}</h2><p class="sub">${edit?'Alle statuser kan redigeres. Økonomi og oppgaver beregnes på nytt.':'Tidligere opphold blir automatisk utsjekket og får ikke gamle oppgaver.'}</p><label>Leietaker<input id="bn" value="${esc(x.name)}"></label><label>Plattform<select id="bp">${['Finn.no','Airbnb','Booking.com','Direkte'].map(v=>`<option ${x.platform===v?'selected':''}>${v}</option>`).join('')}</select></label><label>Antall gjester<input id="bguests" type="number" min="1" step="1" value="${x.guests||1}"></label><div class="field-grid"><label>Ankomst<input id="bs" type="date" value="${esc(x.start)}"></label><label>Avreise<input id="be" type="date" value="${esc(x.end)}"></label></div><div class="field-grid"><label>Innsjekk<input id="bci" type="time" value="${esc(x.checkin)}"></label><label>Utsjekk<input id="bco" type="time" value="${esc(x.checkout)}"></label></div><label>Brutto leieinntekt inkludert vask (kr)<input id="bg" type="number" min="0" step="0.01" value="${x.gross}"></label><label>Plattformgebyrer (kr)<input id="bf" type="number" min="0" step="0.01" value="${x.fee}"></label><label class="check"><input type="checkbox" id="bt" ${x.stamp?'checked':''}>♨️ Stamp</label><label class="check"><input type="checkbox" id="bc" ${x.charger?'checked':''}>⚡ Elbillading</label><label class="check"><input type="checkbox" id="bl" ${x.linen?'checked':''}>🛏️ Sengetøy/håndklær</label>${edit&&b.cancelled?`<div class="notice"><strong>Kansellert booking</strong><label>Refusjonsbeløp (kr)<input type="number" min="0" id="brefund" value="${b.refundAmount}"></label><label>Endelig plattformgebyr (kr)<input type="number" min="0" id="bcfee" value="${b.cancelFee}"></label><label>Dato for kansellering / rett til beholdt beløp<input type="date" id="bcdate" value="${esc(b.cancelDate||'')}"></label></div>`:''}<div class="form-actions"><button class="primary" onclick="saveBooking(${edit?b.id:'null'})">Lagre endringer</button><button onclick="selected=${edit?b.id:'null'};renderBookings()">Avbryt</button></div></div>`;$('bookingForm').scrollIntoView({behavior:'smooth',block:'start'})}
 function newBooking(){selected=null;bookingForm(null)}
 function editBooking(id){let b=state.bookings.find(x=>x.id===id);if(b)bookingForm(b)}
-function saveBooking(id=null){let name=$('bn').value.trim(),start=$('bs').value,end=$('be').value,gross=Number($('bg').value),fee=Number($('bf').value),guests=Number($('bguests').value),checkin=$('bci').value,checkout=$('bco').value;if(!name||!start||!end||end<=start||!Number.isFinite(gross)||gross<0||!Number.isFinite(fee)||fee<0||fee>gross||!Number.isInteger(guests)||guests<1||!checkin||!checkout){alert('Kontroller navn, datoer, klokkeslett, gjester og beløp.');return}let b=id==null?null:state.bookings.find(x=>x.id===id);const old=b?JSON.stringify(b):null;const vals={...(skvCalendarRegistration?{calendarImport:{...skvCalendarRegistration}}:{}),name,platform:$('bp').value,start,end,checkin,checkout,gross,fee,guests,bookingDate:$('bookingDate')?.value||'',feeManual:$('feeManual')?.checked??true,incomeConfirmed:$('bp').value==='Direkte'&&!!$('incomeConfirmed')?.checked,stamp:$('bt').checked,charger:$('bc').checked,linen:$('bl').checked};if(b&&b.cancelled){let refund=Number($('brefund').value),cf=Number($('bcfee').value);if(!Number.isFinite(refund)||refund<0||refund>gross||!Number.isFinite(cf)||cf<0){alert('Kontroller refusjon og endelig plattformgebyr.');return}Object.assign(vals,{refundAmount:refund,cancelFee:cf,cancelDate:$('bcdate').value})}if(b){Object.assign(b,vals);b.history.push({at:new Date().toLocaleString('nb-NO'),text:'Booking redigert',before:old});}else{b={...vals,id:skvNextBookingId(),cancelled:false,refundAmount:0,cancelFee:fee,cancelDate:'',checks:{before:[],after:[]},history:[],historical:stamp(end,checkout)<new Date()};state.bookings.push(b)}if(b.historical&&stamp(b.end,b.checkout)>new Date())b.historical=false;selected=b.id;save();render();$('bookingDetail').scrollIntoView({behavior:'smooth',block:'start'})}
+function saveBooking(id=null){let name=$('bn').value.trim(),start=$('bs').value,end=$('be').value,gross=Number($('bg').value),fee=Number($('bf').value),guests=Number($('bguests').value),checkin=$('bci').value,checkout=$('bco').value;if(!name||!start||!end||end<=start||!Number.isFinite(gross)||gross<0||!Number.isFinite(fee)||fee<0||fee>gross||!Number.isInteger(guests)||guests<1||!checkin||!checkout){alert('Kontroller navn, datoer, klokkeslett, gjester og beløp.');return}let b=id==null?null:state.bookings.find(x=>x.id===id);const old=b?JSON.stringify(b):null;const vals={...(skvCalendarRegistration?{calendarImport:{...skvCalendarRegistration}}:{}),name,platform:$('bp').value,start,end,checkin,checkout,gross,fee,guests,bookingDate:$('bookingDate')?.value||'',feeManual:$('feeManual')?.checked??true,incomeConfirmed:$('bp').value==='Direkte'&&!!$('incomeConfirmed')?.checked,stamp:$('bt').checked,charger:$('bc').checked,linen:$('bl').checked,nationality:$('bookingNationality')?.value.trim()??b?.nationality??'',guestLanguage:supportedGuestGuideLanguage($('bookingGuestLanguage')?.value??b?.guestLanguage)};if(b&&b.cancelled){let refund=Number($('brefund').value),cf=Number($('bcfee').value);if(!Number.isFinite(refund)||refund<0||refund>gross||!Number.isFinite(cf)||cf<0){alert('Kontroller refusjon og endelig plattformgebyr.');return}Object.assign(vals,{refundAmount:refund,cancelFee:cf,cancelDate:$('bcdate').value})}if(b){Object.assign(b,vals);b.history.push({at:new Date().toLocaleString('nb-NO'),text:'Booking redigert',before:old});}else{b={...vals,id:skvNextBookingId(),cancelled:false,refundAmount:0,cancelFee:fee,cancelDate:'',checks:{before:[],after:[]},history:[],historical:stamp(end,checkout)<new Date()};state.bookings.push(b)}if(b.historical&&stamp(b.end,b.checkout)>new Date())b.historical=false;selected=b.id;save();render();$('bookingDetail').scrollIntoView({behavior:'smooth',block:'start'})}
 function cancelBooking(id){let b=state.bookings.find(x=>x.id===id);if(!b||b.cancelled)return;let value=prompt('Hvor mange prosent av beløpet refunderes? (0, 50, 100 eller annet tall)', '100');if(value===null)return;let pct=Number(value.replace(',','.'));if(!Number.isFinite(pct)||pct<0||pct>100){alert('Oppgi refusjon fra 0 til 100 %.');return}let f=prompt('Endelig plattformgebyr som belastes (kr)',String(b.fee));if(f===null)return;let fee=Number(f.replace(',','.'));if(!Number.isFinite(fee)||fee<0){alert('Ugyldig gebyr.');return}let cancelDate=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Oslo'});let old=JSON.stringify(b);b.cancelled=true;b.refundAmount=Math.round(b.gross*pct)/100;b.cancelFee=fee;b.cancelDate=cancelDate;b.history.push({at:new Date().toLocaleString('nb-NO'),text:'Kansellert med '+pct+' % refusjon',before:old});save();render();}
 function renderStock(){const u=$('stockUtleie'),p=$('stockPrivat');if(u)u.classList.toggle('selected',stockKind==='Utleie');if(p)p.classList.toggle('selected',stockKind==='Privat');$('stockList').innerHTML=state.stock.filter(x=>x.kind===stockKind).map(x=>`<div class="row" style="padding:9px 0"><div><strong>${esc(x.name)}</strong>${x.min&&x.qty<x.min?'<div class="sub">Må fylles på</div>':''}</div><div><button onclick="adjustStock(${x.id},-1)">−</button> ${x.qty} <button onclick="adjustStock(${x.id},1)">+</button></div></div>`).join('')||'<div class="empty">Ingen varer</div>';let settings=$('stockSettings');if(settings)settings.innerHTML=state.stock.filter(x=>x.kind==='Utleie').map(x=>`<label>${esc(x.name)} – minimumsantall<input type="number" min="0" value="${x.min}" onchange="setStockMin(${x.id},this.value)"></label>`).join('')||'<p class="sub">Ingen utleievarer</p>'}
 function setStockMin(id,v){let x=state.stock.find(x=>x.id===id),n=Number(v);if(x&&Number.isInteger(n)&&n>=0){x.min=n;save();renderStock()}}
@@ -2252,6 +2252,29 @@ async function copyHomeyCalendar(){const url=window.parent.__SKV138_CALENDAR_URL
 
 
 
+const bookingFormBeforeGuestLanguage = bookingForm;
+bookingForm = function (booking) {
+  bookingFormBeforeGuestLanguage(booking);
+  const anchor = $('bguests')?.closest('label');
+  if (!anchor) return;
+  const nationalityLabel = document.createElement('label');
+  nationalityLabel.append('Nasjonalitet (valgfritt)');
+  const nationality = document.createElement('input');
+  nationality.id = 'bookingNationality';
+  nationality.maxLength = 100;
+  nationality.value = booking?.nationality ?? '';
+  nationalityLabel.append(nationality);
+  const languageLabel = document.createElement('label');
+  languageLabel.append('Gjestespråk');
+  const language = document.createElement('select');
+  language.id = 'bookingGuestLanguage';
+  language.add(new Option('Automatisk fra nettleseren', ''));
+  for (const [code, {name}] of Object.entries(guestGuideLanguages)) language.add(new Option(name, code));
+  language.value = supportedGuestGuideLanguage(booking?.guestLanguage);
+  languageLabel.append(language);
+  anchor.after(nationalityLabel, languageLabel);
+};
+
 const renderBookingsBeforeGuestPreview = renderBookings;
 renderBookings = function () {
   renderBookingsBeforeGuestPreview();
@@ -2270,7 +2293,7 @@ renderBookings = function () {
 function openGuestPreview(booking) {
   const snapshot = {
     start: booking.start, end: booking.end, checkin: booking.checkin, checkout: booking.checkout,
-    cancelled: Boolean(booking.cancelled),
+    cancelled: Boolean(booking.cancelled), guestLanguage: booking.guestLanguage,
     stamp: Boolean(booking.stamp), linen: Boolean(booking.linen), charger: Boolean(booking.charger)
   };
   const dialog = document.createElement('dialog');
@@ -2317,4 +2340,4 @@ window.skvNavigateFromPush=function(destination){
  }
 };
 if(!hytteStoragePersistent)hytteShowStorageWarning();
-</script><script src="./calendar-ui.js"></script><script src="./gate-settings.js"></script><script src="./mesk-finance.js"></script><script src="./guest-guide-content.js"></script><script src="./guest-guide-editor.js"></script></body></html>
+</script><script src="./calendar-ui.js"></script><script src="./gate-settings.js"></script><script src="./mesk-finance.js"></script><script src="./guest-guide-content.js"></script><script src="./guest-guide-languages.js"></script><script src="./guest-guide-editor.js"></script></body></html>

@@ -67,19 +67,20 @@ nav button[aria-current=page]{background:#e0ebd9;color:#21492c}
 <label for="season">Sesong</label>
 <select id="season"><option value="winter">Vinter</option><option value="summer">Sommer</option></select>
 </div>
-<header><h1><span class="brand-mark" aria-hidden="true"></span>SKV138</h1><span class="language" lang="nb">Norsk</span></header>
+<header><h1><span class="brand-mark" aria-hidden="true"></span>SKV138</h1><select id="language" class="language" aria-label="Språk"></select></header>
 <div class="hero cabin" id="hero" role="img" aria-label="Illustrasjon av fjellhytte i vinterlandskap"></div>
 <main tabindex="-1" id="main"><p id="dates"></p><div id="content"></div></main>
 <nav aria-label="Gjesteportal">
-<button data-page="stay"><span class="nav-icon" aria-hidden="true">▣</span>Oppholdet mitt</button><button data-page="guide"><span class="nav-icon" aria-hidden="true">▤</span>Hyttepermen</button>
-<button data-page="activities"><span class="nav-icon" aria-hidden="true">♧</span>Ting å gjøre</button><button data-page="extras"><span class="nav-icon" aria-hidden="true">⊕</span>Tillegg</button>
+<button data-page="stay"><span class="nav-icon" aria-hidden="true">▣</span><span>Oppholdet mitt</span></button><button data-page="guide"><span class="nav-icon" aria-hidden="true">▤</span><span>Hyttepermen</span></button>
+<button data-page="activities"><span class="nav-icon" aria-hidden="true">♧</span><span>Ting å gjøre</span></button><button data-page="extras"><span class="nav-icon" aria-hidden="true">⊕</span><span>Tillegg</span></button>
 </nav>
 </div>
 <script src="./guest-guide-content.js"></script>
+<script src="./guest-guide-languages.js"></script>
 <script>
 const card = (title, body) => `<section class="card"><h3>${title}</h3>${body}</section>`;
 const section = (title, body) => `<details><summary>${title}</summary>${body}</details>`;
-const gate = (inStay) => '<p><button class="primary' + (inStay ? ' gate-ready' : '') + '" disabled>Åpne bom <span aria-hidden="true">›</span></button></p>' +
+const gate = (inStay) => '<p><button class="primary' + (inStay ? ' gate-ready' : '') + '" disabled>' + label('gate') + ' <span aria-hidden="true">›</span></button></p>' +
   section('Får du ikke opp bommen?', '<ol><li>Send SMS med åpnekommandoen til bommens SMS-nummer.</li><li>Ring nummeret som står på bommen.</li><li>Ring Krister.</li></ol>');
 let publishedSections;
 const escapeText = text => String(text ?? '').replace(/[&<>"']/g, char => ({
@@ -95,25 +96,47 @@ const bodyFor = entry => {
   };
   const paragraphs = escapeText(entry.text).split('\n').filter(Boolean).map(line => '<p>' + line + '</p>').join('');
   const picture = image ? '<img class="guide-image" src="' + escapeText(image) + '" alt="' + escapeText(entry.imageAlt) + '" loading="lazy" referrerpolicy="no-referrer">' : '';
-  return paragraphs + picture + link(entry.url, 'Åpne lenke') + link(entry.attachmentUrl, entry.attachmentLabel || 'Åpne vedlegg');
+  return '<div lang="nb">' + paragraphs + picture + link(entry.url, 'Åpne lenke') + link(entry.attachmentUrl, entry.attachmentLabel || 'Åpne vedlegg') + '</div>';
 };
-const renderEntry = (entry, layout = section) => entry ? layout(escapeText(entry.title), bodyFor(entry)) : '';
+const renderEntry = (entry, layout = section) => entry ? layout('<span lang="nb">' + escapeText(entry.title) + '</span>', bodyFor(entry)) : '';
 const guideCategory = (category, layout = section) => visibleSections().filter(item => item.category === category).map(item => renderEntry(item, layout)).join('');
 const selectedExtra = id => renderEntry(entryById(id));
 const arrivalAction = () => {
   const arrival = entryById('arrival');
   const url = guestGuideUrl(arrival?.url);
-  return (url ? '<a class="primary" href="' + escapeText(url) + '" target="_blank" rel="noopener">Veibeskrivelse <span aria-hidden="true">›</span></a>' : '') + renderEntry(arrival);
+  return (url ? '<a class="primary" href="' + escapeText(url) + '" target="_blank" rel="noopener">' + label('directions') + ' <span aria-hidden="true">›</span></a>' : '') + renderEntry(arrival);
 };
 const extraCard = (icon, title, body) => `<section class="card extra-card"><span class="extra-icon" aria-hidden="true">${icon}</span><div><h3>${title}</h3>${body}</div></section>`;
 const example = {stamp:true, linen:false, charger:false, checkin:'16:00', checkout:'12:00'};
 let booking = null;
-const dateFormat = new Intl.DateTimeFormat('nb-NO', {dateStyle:'medium', timeZone:'UTC'});
-const displayDate = value => dateFormat.format(new Date(value + 'T12:00:00Z'));
+const languageSelect = document.querySelector('#language');
+const storageKey = 'skv138-guest-guide-language';
+let remembered = '';
+if (window.parent === window) {
+  try { remembered = localStorage.getItem(storageKey); } catch {}
+}
+const browserLanguages = navigator.languages?.length ? navigator.languages : [navigator.language];
+let language = resolveGuestGuideLanguage(remembered, '', browserLanguages);
+for (const [code, {name}] of Object.entries(guestGuideLanguages)) {
+  const option = new Option(name, code);
+  option.lang = code;
+  languageSelect.add(option);
+}
+const label = key => guestGuideLabel(language, key);
+const dateFormatter = () => new Intl.DateTimeFormat(language, {dateStyle:'medium', timeZone:'UTC'});
+languageSelect.addEventListener('change', () => {
+  remembered = supportedGuestGuideLanguage(languageSelect.value);
+  language = resolveGuestGuideLanguage(remembered, booking?.guestLanguage, browserLanguages);
+  if (window.parent === window) {
+    try { localStorage.setItem(storageKey, remembered); } catch {}
+  }
+  render();
+});
+const displayDate = value => dateFormatter().format(new Date(value + 'T12:00:00Z'));
 const clock = value => /^\d{2}:\d{2}$/.test(value) ? value.replace(':','.') : '–';
 
 function renderExtras(stay) {
-  const included = '<p><span class="included">Inkludert</span></p>';
+  const included = '<p><span class="included">' + label('included') + '</span></p>';
   const choice = (price, button) => '<p>' + price + '</p><button class="action" disabled>' + button + '</button>';
   return extraCard('♨', 'Stamp', stay.stamp ? included + selectedExtra('stamp') : choice('1 000 kr per opphold', 'Legg til')) +
     extraCard('▱', 'Sengetøy med håndklær', stay.linen ? included + selectedExtra('linen') : choice('150 kr per sett', 'Velg antall')) +
@@ -132,6 +155,9 @@ const nav = document.querySelector('nav');
 let page = 'stay';
 
 function render() {
+  document.documentElement.lang = language;
+  languageSelect.value = language;
+  languageSelect.setAttribute('aria-label', label('language'));
   const phaseKey = phase.value;
   const stayData = booking || example;
   const arrival = clock(stayData.checkin);
@@ -153,19 +179,20 @@ function render() {
   hero.setAttribute('aria-label', phaseKey === 'before' ? 'Illustrasjon av fjellhytte i vinterlandskap' : 'Illustrasjon av fjellandskap');
   document.querySelector('#dates').hidden = page !== 'stay';
   const stay = {
-    before: '<h2>' + (booking ? 'Før ankomst' : '5 dager til ankomst') + '</h2><section class="quick"><h3>Innsjekk kl. ' + arrival + '</h3></section><div class="arrival-actions">' + arrivalAction() + gate(false) + '</div>' + renderEntry(entryById('amenities')),
-    during: '<h2>Under oppholdet</h2>' + gate(true) + renderEntry(entryById('wifi'), card) + '<section class="quick"><h3>Utsjekk kl. ' + departure + '</h3></section>' + renderEntry(entryById('checkout')),
-    departure: '<h2>Avreise i dag</h2><h3>Utsjekking innen kl. ' + departure + '</h3>' + renderEntry(entryById('checkout'), card) + renderEntry(entryById('waste')) + gate(true)
+    before: '<h2>' + (booking || language !== 'nb' ? label('before') : '5 dager til ankomst') + '</h2><section class="quick"><h3>' + label('checkin') + ' ' + arrival + '</h3></section><div class="arrival-actions">' + arrivalAction() + gate(false) + '</div>' + renderEntry(entryById('amenities')),
+    during: '<h2>' + label('during') + '</h2>' + gate(true) + renderEntry(entryById('wifi'), card) + '<section class="quick"><h3>' + label('checkout') + ' ' + departure + '</h3></section>' + renderEntry(entryById('checkout')),
+    departure: '<h2>' + label('departure') + '</h2><h3>' + label('checkout') + ' ' + departure + '</h3>' + renderEntry(entryById('checkout'), card) + renderEntry(entryById('waste')) + gate(true)
   };
   const views = {
     stay: stay[phaseKey],
-    guide: '<h2>Hyttepermen</h2>' + guideCategory('guide'),
-    activities: '<h2>Ting å gjøre</h2>' + guideCategory(isWinter ? 'winter' : 'summer', card) +
+    guide: '<h2>' + label('guide') + '</h2>' + guideCategory('guide'),
+    activities: '<h2>' + label('activities') + '</h2>' + guideCategory(isWinter ? 'winter' : 'summer', card) +
       section(isWinter ? 'Se sommeraktiviteter' : 'Se vinteraktiviteter', guideCategory(isWinter ? 'summer' : 'winter', card)) + guideCategory('all-year', card),
-    extras: '<h2>Tillegg</h2>' + renderExtras(stayData)
+    extras: '<h2>' + label('extras') + '</h2>' + renderExtras(stayData)
   };
   content.innerHTML = views[page];
   for (const button of nav.querySelectorAll('button')) {
+    button.lastElementChild.textContent = label(button.dataset.page);
     if (button.dataset.page === page) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   }
@@ -194,6 +221,7 @@ window.addEventListener('message', event => {
     Number.isFinite(Date.parse(value));
   if (!snapshot || !validDate(snapshot.start) || !validDate(snapshot.end)) return;
   booking = snapshot;
+  language = resolveGuestGuideLanguage(remembered, booking.guestLanguage, browserLanguages);
   publishedSections = event.data.sections;
   const month = Number(booking.start.slice(5, 7));
   season.value = month >= 5 && month <= 10 ? 'summer' : 'winter';
