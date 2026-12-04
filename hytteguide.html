@@ -74,30 +74,31 @@ nav button[aria-current=page]{background:#e0ebd9;color:#21492c}
 <button data-page="activities"><span class="nav-icon" aria-hidden="true">♧</span>Ting å gjøre</button><button data-page="extras"><span class="nav-icon" aria-hidden="true">⊕</span>Tillegg</button>
 </nav>
 </div>
+<script src="./guest-guide-content.js"></script>
 <script>
 const card = (title, body) => `<section class="card"><h3>${title}</h3>${body}</section>`;
 const section = (title, body) => `<details><summary>${title}</summary>${body}</details>`;
-const directions = '<p>4443 Tjørhom. Kjør mot Sinnes Fjellstue og fortsett forbi bygget mot hyttefeltet. Google Maps tar dere til området. Se kartet i veibeskrivelsen for den siste delen.</p><p><a href="https://sites.google.com/view/skv138/home-back/directions" target="_blank" rel="noopener">Se veibeskrivelse og kart</a></p>';
-const parking = '<p>Maks to biler ved hytta. Bruk fellesparkeringen på hyttefeltet hvis dere har flere biler eller får besøk.</p>';
 const gate = (inStay) => '<p><button class="primary' + (inStay ? ' gate-ready' : '') + '" disabled>Åpne bom <span aria-hidden="true">›</span></button></p>' +
   section('Får du ikke opp bommen?', '<ol><li>Send SMS med åpnekommandoen til bommens SMS-nummer.</li><li>Ring nummeret som står på bommen.</li><li>Ring Krister.</li></ol>');
-const wifi = '<p><strong>Nettverk:</strong> Hytteguide-gjest<br><strong>Passord:</strong> eksempelpassord <span class="small">· eksempelverdier</span></p><p>Hvis nettet faller ut, trekk ut strømmen til Nokia-ruteren i vinduskarmen på soverommet i andre etasje, vent ca. 10 sekunder og koble den til igjen.</p>';
-const waste = '<p>Lever alt sortert avfall på fellesstasjonen, omtrent 350 meter etter bommen på høyre side når dere kjører ut.</p>';
-const checkout = '<ul><li>Start oppvaskmaskinen på Auto og tørk bort synlig søl.</li><li>Ta med matvarer og lever søppel, flasker og bokser på sorteringsstasjonen.</li><li>Legg brukte håndklær ved vaskemaskinen.</li><li>Lukk vinduer og innerdører. Lås ytterdøren, terrassedøren og boden. Løft håndtaket på terrassedøren for å låse.</li><li>Slå av lys og elektriske apparater.</li><li>Legg nøkkelen tilbake i nøkkelboksen, bomåpneren på bordet og lånte heiskort på hyllen.</li></ul>';
-const guide = [
-  ['Ankomst, adkomst og parkering', directions + parking],
-  ['Wi-Fi', wifi],
-  ['Kjøkken, bad og drikkevann', '<p>Springvannet kan drikkes. Håndsåpe, toalettpapir og håndklær er tilgjengelig. Oppvasktabletter ligger i avfallsskuffen. Flytt kaffemaskinen fri fra overskapene før bruk. Vaskemaskin og tørketrommel står i boden i første etasje.</p>'],
-  ['Oppvarming, bod og utstyr', '<p>Termostater og panelovner kan justeres manuelt. Ved, grillutstyr, snøskuffer og akematter finnes ved hytta eller i boden. Grillspyd ligger i skapet over platetoppen.</p>'],
-  ['Sikkerhetsutstyr', '<p>Brannslukningsapparatet står i boden i første etasje. Førstehjelpsutstyr ligger i øverste skuff på badet i første etasje.</p>'],
-  ['Underholdning og hund', '<p>Sonos virker når dere er på hyttas Wi-Fi. PlayStation, Wii og brettspill kan brukes. Logg ut av strømmetjenester før avreise. Hundeskålene kan stå på flisene i gangen.</p>'],
-  ['Brøyting og snørydding', '<p>Veiene brøytes ved behov. Hold gårdsplassen tilgjengelig for brøytemannskapene. Terrassen måkes av gjestene ved behov.</p>'],
-  ['Husregler', '<p>Ta hensyn til naboene. Fester og røyking er ikke tillatt. Oppbevar ski ute eller i boden, og bruk alltid sengetøy. Gi verten beskjed hvis noe skades eller mangler.</p>'],
-  ['Avfall og kildesortering', waste],
-  ['Utsjekksliste', checkout]
-];
-const winter = card('Alpint', '<p>Sirdal Fjellpark (Ålsheia og Tjørhomfjellet), Fidjeland og Ådneram. Lånekort ligger på hyllen mot stua og kjøkkenet.</p><p><a href="https://fnugg.no/sirdal/" target="_blank" rel="noopener">Heis- og løypestatus for Sirdal Fjellpark</a></p>') + card('Langrenn og aking', '<p>Langrennsløypene starter bak hytta. Akematter ligger i boden.</p>');
-const summer = card('Turer i Sirdal', '<p>Prøv Røseknuten, Kjerag eller stiene rett utenfor hytta. Det er også muligheter for sykling, bading og fisking.</p>') + card('Sommeraktiviteter', '<p>Klatrepark, mountain cart, frisbeegolf, golf og fotballgolf.</p>');
+let publishedSections;
+const escapeText = text => String(text ?? '').replace(/[&<>"']/g, char => ({
+  '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+})[char]);
+const visibleSections = () => guestGuideSections(publishedSections).filter(item => item && !item.hidden);
+const entryById = id => visibleSections().find(item => item.id === id);
+const bodyFor = entry => {
+  const url = guestGuideUrl(entry.url);
+  const paragraphs = escapeText(entry.text).split('\n').filter(Boolean).map(line => '<p>' + line + '</p>').join('');
+  return paragraphs + (url ? '<p><a href="' + escapeText(url) + '" target="_blank" rel="noopener">Åpne lenke</a></p>' : '');
+};
+const renderEntry = (entry, layout = section) => entry ? layout(escapeText(entry.title), bodyFor(entry)) : '';
+const guideCategory = (category, layout = section) => visibleSections().filter(item => item.category === category).map(item => renderEntry(item, layout)).join('');
+const selectedExtra = id => renderEntry(entryById(id));
+const arrivalAction = () => {
+  const arrival = entryById('arrival');
+  const url = guestGuideUrl(arrival?.url);
+  return (url ? '<a class="primary" href="' + escapeText(url) + '" target="_blank" rel="noopener">Veibeskrivelse <span aria-hidden="true">›</span></a>' : '') + renderEntry(arrival);
+};
 const extraCard = (icon, title, body) => `<section class="card extra-card"><span class="extra-icon" aria-hidden="true">${icon}</span><div><h3>${title}</h3>${body}</div></section>`;
 const example = {stamp:true, linen:false, charger:false, checkin:'16:00', checkout:'12:00'};
 let booking = null;
@@ -108,9 +109,9 @@ const clock = value => /^\d{2}:\d{2}$/.test(value) ? value.replace(':','.') : '�
 function renderExtras(stay) {
   const included = '<p><span class="included">Inkludert</span></p>';
   const choice = (price, button) => '<p>' + price + '</p><button class="action" disabled>' + button + '</button>';
-  return extraCard('♨', 'Stamp', stay.stamp ? included + section('Bruksanvisning', '<p>Her vises bruksanvisningen når den er lagt inn i SKV138.</p>') : choice('1 000 kr per opphold', 'Legg til')) +
-    extraCard('▱', 'Sengetøy med håndklær', stay.linen ? included + section('Informasjon om sengetøy', '<p>Legg brukt sengetøy foran vaskemaskinen før avreise.</p>') : choice('150 kr per sett', 'Velg antall')) +
-    extraCard('⚡', 'Elbillading', stay.charger ? included : choice('250 kr per opphold', 'Legg til')) +
+  return extraCard('♨', 'Stamp', stay.stamp ? included + selectedExtra('stamp') : choice('1 000 kr per opphold', 'Legg til')) +
+    extraCard('▱', 'Sengetøy med håndklær', stay.linen ? included + selectedExtra('linen') : choice('150 kr per sett', 'Velg antall')) +
+    extraCard('⚡', 'Elbillading', stay.charger ? included + selectedExtra('charger') : choice('250 kr per opphold', 'Legg til')) +
     (stay.stamp && stay.linen && stay.charger ? '' : '<p><button class="action" disabled>Bestill og betal</button></p>');
 }
 const endViews = {
@@ -146,14 +147,15 @@ function render() {
   hero.setAttribute('aria-label', phaseKey === 'before' ? 'Illustrasjon av fjellhytte i vinterlandskap' : 'Illustrasjon av fjellandskap');
   document.querySelector('#dates').hidden = page !== 'stay';
   const stay = {
-    before: '<h2>' + (booking ? 'Før ankomst' : '5 dager til ankomst') + '</h2><section class="quick"><h3>Innsjekk kl. ' + arrival + '</h3></section><div class="arrival-actions"><a class="primary" href="https://sites.google.com/view/skv138/home-back/directions" target="_blank" rel="noopener">Veibeskrivelse <span aria-hidden="true">›</span></a>' + gate(false) + '</div>' + section('Dette finnes på hytta', '<p>Toalettpapir, kjøkkenhåndklær, badehåndklær og krydder.</p>') + section('Parkering', parking),
-    during: '<h2>Under oppholdet</h2>' + gate(true) + card('Wi-Fi', wifi) + '<section class="quick"><h3>Utsjekk kl. ' + departure + '</h3></section>' + section('Utsjekksliste', checkout),
-    departure: '<h2>Avreise i dag</h2>' + card('Utsjekking innen kl. ' + departure, checkout + waste) + gate(true)
+    before: '<h2>' + (booking ? 'Før ankomst' : '5 dager til ankomst') + '</h2><section class="quick"><h3>Innsjekk kl. ' + arrival + '</h3></section><div class="arrival-actions">' + arrivalAction() + gate(false) + '</div>' + renderEntry(entryById('amenities')),
+    during: '<h2>Under oppholdet</h2>' + gate(true) + renderEntry(entryById('wifi'), card) + '<section class="quick"><h3>Utsjekk kl. ' + departure + '</h3></section>' + renderEntry(entryById('checkout')),
+    departure: '<h2>Avreise i dag</h2><h3>Utsjekking innen kl. ' + departure + '</h3>' + renderEntry(entryById('checkout'), card) + renderEntry(entryById('waste')) + gate(true)
   };
   const views = {
     stay: stay[phaseKey],
-    guide: '<h2>Hyttepermen</h2>' + guide.map(([title, body]) => section(title, body)).join(''),
-    activities: '<h2>Ting å gjøre</h2>' + (isWinter ? winter + section('Se sommeraktiviteter', summer) : summer + section('Se vinteraktiviteter', winter)) + card('Hele året', '<p>Butikker, kaféer og spisesteder på Sinnes og Tonstad. Nærmeste dagligvare er Joker Sinnes.</p>'),
+    guide: '<h2>Hyttepermen</h2>' + guideCategory('guide'),
+    activities: '<h2>Ting å gjøre</h2>' + guideCategory(isWinter ? 'winter' : 'summer', card) +
+      section(isWinter ? 'Se sommeraktiviteter' : 'Se vinteraktiviteter', guideCategory(isWinter ? 'summer' : 'winter', card)) + guideCategory('all-year', card),
     extras: '<h2>Tillegg</h2>' + renderExtras(stayData)
   };
   content.innerHTML = views[page];
@@ -186,6 +188,7 @@ window.addEventListener('message', event => {
     Number.isFinite(Date.parse(value));
   if (!snapshot || !validDate(snapshot.start) || !validDate(snapshot.end)) return;
   booking = snapshot;
+  publishedSections = event.data.sections;
   const month = Number(booking.start.slice(5, 7));
   season.value = month >= 5 && month <= 10 ? 'summer' : 'winter';
   go('stay');

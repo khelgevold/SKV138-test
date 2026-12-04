@@ -1,0 +1,103 @@
+function openGuestGuideEditor() {
+  const draft = structuredClone(guestGuideSections(state.settings.guestGuideSections));
+  const dialog = document.createElement('dialog');
+  dialog.setAttribute('aria-label', 'Rediger gjesteportal');
+  dialog.style.cssText = 'width:min(94%,680px);max-height:90dvh;overflow:auto;border:1px solid #ccc;border-radius:12px;padding:16px';
+  const categories = {guide:'Hyttepermen', winter:'Vinter', summer:'Sommer', 'all-year':'Hele året', extras:'Tillegg'};
+  const heading = document.createElement('h2');
+  heading.textContent = 'Gjesteportal';
+  const list = document.createElement('div');
+  const footer = document.createElement('div');
+  footer.className = 'form-actions';
+  const form = document.createElement('form');
+  const action = (label, run) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.onclick = run;
+    return button;
+  };
+  function renderSections(openId) {
+    list.replaceChildren();
+    draft.forEach((section, index) => {
+      const row = document.createElement('details');
+      row.open = openId === section.id;
+      const summary = document.createElement('summary');
+      summary.textContent = section.title;
+      row.append(summary);
+      const field = (label, control) => {
+        const wrapper = document.createElement('label');
+        wrapper.append(label, control);
+        row.append(wrapper);
+      };
+      const title = document.createElement('input');
+      title.value = section.title;
+      title.maxLength = 100;
+      title.oninput = () => { section.title = title.value; summary.textContent = title.value; };
+      field('Tittel', title);
+      const body = document.createElement('textarea');
+      body.rows = 4;
+      body.maxLength = 5000;
+      body.value = section.text;
+      body.oninput = () => { section.text = body.value; };
+      field('Tekst', body);
+      const url = document.createElement('input');
+      url.type = 'url';
+      url.value = section.url;
+      url.oninput = () => { section.url = url.value; };
+      field('Lenke (valgfritt)', url);
+      if (!guestGuideDefaults.some(item => item.id === section.id) || section.category !== 'extras') {
+        const category = document.createElement('select');
+        Object.entries(categories).filter(([id]) => id !== 'extras').forEach(([id, label]) => category.add(new Option(label, id)));
+        category.value = section.category;
+        category.onchange = () => { section.category = category.value; };
+        field('Vises under', category);
+      }
+      const hidden = document.createElement('input');
+      hidden.type = 'checkbox';
+      hidden.checked = section.hidden;
+      hidden.onchange = () => { section.hidden = hidden.checked; };
+      field('Skjul for gjesten', hidden);
+      const move = offset => {
+        const target = index + offset;
+        [draft[index], draft[target]] = [draft[target], draft[index]];
+        renderSections(section.id);
+      };
+      const up = action('Flytt opp', () => move(-1));
+      const down = action('Flytt ned', () => move(1));
+      up.disabled = index === 0;
+      down.disabled = index === draft.length - 1;
+      row.append(up, down);
+      list.append(row);
+    });
+  }
+  footer.append(action('Ny seksjon', () => {
+    const id = 'guide-' + crypto.randomUUID();
+    draft.push({id, category:'guide', title:'Ny seksjon', text:'', url:'', hidden:false});
+    renderSections(id);
+    list.lastElementChild.scrollIntoView({block:'nearest'});
+  }), action('Avbryt', () => dialog.close()));
+  const submit = document.createElement('button');
+  submit.type = 'submit';
+  submit.className = 'primary';
+  submit.textContent = 'Lagre endringer';
+  footer.append(submit);
+  form.onsubmit = event => {
+    event.preventDefault();
+    if (draft.some(section => !section.title.trim() || (section.url.trim() && !guestGuideUrl(section.url.trim())))) {
+      alert('Alle seksjoner må ha en tittel. Bruk HTTPS for lenker.');
+      return;
+    }
+    const previous = state.settings.guestGuideSections;
+    state.settings.guestGuideSections = draft.map(section => ({...section, title:section.title.trim(), url:section.url.trim()}));
+    if (save()) dialog.close();
+    else if (previous === undefined) delete state.settings.guestGuideSections;
+    else state.settings.guestGuideSections = previous;
+  };
+  form.append(list, footer);
+  dialog.append(heading, form);
+  dialog.addEventListener('close', () => dialog.remove(), {once:true});
+  document.body.append(dialog);
+  renderSections();
+  dialog.showModal();
+}
