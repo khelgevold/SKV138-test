@@ -41,11 +41,18 @@ function openGuestGuideEditor() {
       body.value = section.text;
       body.oninput = () => { section.text = body.value; };
       field('Tekst', body);
-      const url = document.createElement('input');
-      url.type = 'url';
-      url.value = section.url;
-      url.oninput = () => { section.url = url.value; };
-      field('Lenke (valgfritt)', url);
+      function textField(key, label, type = 'text') {
+        const input = document.createElement('input');
+        input.type = type;
+        input.value = section[key] ?? '';
+        input.oninput = () => { section[key] = input.value; };
+        field(label, input);
+      }
+      textField('url', 'Ekstern lenke (valgfritt)', 'url');
+      textField('imageUrl', 'Bildeadresse (valgfritt)', 'url');
+      textField('imageAlt', 'Beskrivelse av bildet');
+      textField('attachmentUrl', 'Lenke til vedlegg (valgfritt)', 'url');
+      textField('attachmentLabel', 'Navn på vedlegget');
       if (!guestGuideDefaults.some(item => item.id === section.id) || section.category !== 'extras') {
         const category = document.createElement('select');
         Object.entries(categories).filter(([id]) => id !== 'extras').forEach(([id, label]) => category.add(new Option(label, id)));
@@ -84,12 +91,17 @@ function openGuestGuideEditor() {
   footer.append(submit);
   form.onsubmit = event => {
     event.preventDefault();
-    if (draft.some(section => !section.title.trim() || (section.url.trim() && !guestGuideUrl(section.url.trim())))) {
-      alert('Alle seksjoner må ha en tittel. Bruk HTTPS for lenker.');
+    const sections = draft.map(({title, url, imageUrl, imageAlt, attachmentUrl, attachmentLabel, ...section}) => ({
+      ...section, title:title.trim(), url:url?.trim() ?? '', imageUrl:imageUrl?.trim() ?? '',
+      imageAlt:imageAlt?.trim() ?? '', attachmentUrl:attachmentUrl?.trim() ?? '',
+      attachmentLabel:attachmentLabel?.trim() ?? ''
+    }));
+    if (sections.some(section => !section.title || [section.url, section.imageUrl, section.attachmentUrl].some(url => url && !guestGuideUrl(url)))) {
+      alert('Alle seksjoner må ha en tittel. Bruk HTTPS for lenker, bilder og vedlegg.');
       return;
     }
     const previous = state.settings.guestGuideSections;
-    state.settings.guestGuideSections = draft.map(section => ({...section, title:section.title.trim(), url:section.url.trim()}));
+    state.settings.guestGuideSections = sections;
     if (save()) dialog.close();
     else if (previous === undefined) delete state.settings.guestGuideSections;
     else state.settings.guestGuideSections = previous;

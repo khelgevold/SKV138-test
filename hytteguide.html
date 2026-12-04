@@ -50,6 +50,7 @@ nav button[aria-current=page]{background:#e0ebd9;color:#21492c}
 .extra-card{display:grid;grid-template-columns:52px 1fr;gap:13px;align-items:center}
 .extra-icon{font-size:1.85rem;text-align:center;color:#244733}
 .extra-card .action{background:transparent;color:#21492c;border-color:#547259}
+.guide-image{display:block;width:100%;height:auto;max-height:420px;object-fit:contain;object-position:left;border-radius:8px;margin:12px 0}
 .included{display:inline-block;border-radius:7px;background:#dcead6;color:#21492c;padding:2px 8px;font-weight:700;font-size:.85rem}
 #dates{color:#516258;margin:0 0 9px;font-size:.85rem}
 </style>
@@ -87,9 +88,14 @@ const escapeText = text => String(text ?? '').replace(/[&<>"']/g, char => ({
 const visibleSections = () => guestGuideSections(publishedSections).filter(item => item && !item.hidden);
 const entryById = id => visibleSections().find(item => item.id === id);
 const bodyFor = entry => {
-  const url = guestGuideUrl(entry.url);
+  const image = guestGuideUrl(entry.imageUrl);
+  const link = (url, label) => {
+    const safeUrl = guestGuideUrl(url);
+    return safeUrl ? '<p><a href="' + escapeText(safeUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeText(label) + '</a></p>' : '';
+  };
   const paragraphs = escapeText(entry.text).split('\n').filter(Boolean).map(line => '<p>' + line + '</p>').join('');
-  return paragraphs + (url ? '<p><a href="' + escapeText(url) + '" target="_blank" rel="noopener">Åpne lenke</a></p>' : '');
+  const picture = image ? '<img class="guide-image" src="' + escapeText(image) + '" alt="' + escapeText(entry.imageAlt) + '" loading="lazy" referrerpolicy="no-referrer">' : '';
+  return paragraphs + picture + link(entry.url, 'Åpne lenke') + link(entry.attachmentUrl, entry.attachmentLabel || 'Åpne vedlegg');
 };
 const renderEntry = (entry, layout = section) => entry ? layout(escapeText(entry.title), bodyFor(entry)) : '';
 const guideCategory = (category, layout = section) => visibleSections().filter(item => item.category === category).map(item => renderEntry(item, layout)).join('');
