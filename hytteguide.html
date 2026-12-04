@@ -81,7 +81,7 @@ nav button[aria-current=page]{background:#e0ebd9;color:#21492c}
 const card = (title, body) => `<section class="card"><h3>${title}</h3>${body}</section>`;
 const section = (title, body) => `<details><summary>${title}</summary>${body}</details>`;
 const gate = (inStay) => '<p><button class="primary' + (inStay ? ' gate-ready' : '') + '" disabled>' + label('gate') + ' <span aria-hidden="true">›</span></button></p>' +
-  section('Får du ikke opp bommen?', '<ol><li>Send SMS med åpnekommandoen til bommens SMS-nummer.</li><li>Ring nummeret som står på bommen.</li><li>Ring Krister.</li></ol>');
+  section(fixed('gateHelp'), '<ol>' + ['gateSms','gatePhone','gateHost'].map(key => '<li>' + fixed(key) + '</li>').join('') + '</ol>');
 let publishedSections;
 let publishedTranslations;
 const escapeText = text => String(text ?? '').replace(/[&<>"']/g, char => ({
@@ -97,7 +97,7 @@ const bodyFor = (entry, textLanguage) => {
   };
   const paragraphs = escapeText(entry.text).split('\n').filter(Boolean).map(line => '<p>' + line + '</p>').join('');
   const picture = image ? '<img class="guide-image" src="' + escapeText(image) + '" alt="' + escapeText(entry.imageAlt) + '" loading="lazy" referrerpolicy="no-referrer">' : '';
-  return '<div lang="' + textLanguage + '">' + paragraphs + picture + link(entry.url, 'Åpne lenke') + link(entry.attachmentUrl, entry.attachmentLabel || 'Åpne vedlegg') + '</div>';
+  return '<div lang="' + textLanguage + '">' + paragraphs + picture + link(entry.url, fixed('link')) + link(entry.attachmentUrl, entry.attachmentLabel || fixed('attachment')) + '</div>';
 };
 const renderEntry = (entry, layout = section) => {
   if (!entry) return '';
@@ -130,6 +130,7 @@ for (const [code, {name}] of Object.entries(guestGuideLanguages)) {
   languageSelect.add(option);
 }
 const label = key => guestGuideLabel(language, key);
+const fixed = key => guestGuideFixedLabel(language, key);
 const dateFormatter = () => new Intl.DateTimeFormat(language, {dateStyle:'medium', timeZone:'UTC'});
 languageSelect.addEventListener('change', () => {
   remembered = supportedGuestGuideLanguage(languageSelect.value);
@@ -144,17 +145,22 @@ const clock = value => /^\d{2}:\d{2}$/.test(value) ? value.replace(':','.') : '�
 
 function renderExtras(stay) {
   const included = '<p><span class="included">' + label('included') + '</span></p>';
-  const choice = (price, button) => '<p>' + price + '</p><button class="action" disabled>' + button + '</button>';
-  return extraCard('♨', 'Stamp', stay.stamp ? included + selectedExtra('stamp') : choice('1 000 kr per opphold', 'Legg til')) +
-    extraCard('▱', 'Sengetøy med håndklær', stay.linen ? included + selectedExtra('linen') : choice('150 kr per sett', 'Velg antall')) +
-    extraCard('⚡', 'Elbillading', stay.charger ? included + selectedExtra('charger') : choice('250 kr per opphold', 'Legg til')) +
-    (stay.stamp && stay.linen && stay.charger ? '' : '<p><button class="action" disabled>Bestill og betal</button></p>');
+  const price = new Intl.NumberFormat(language, {style:'currency', currency:'NOK', maximumFractionDigits:0});
+  const choice = (amount, unit, button) => '<p>' + price.format(amount) + ' ' + fixed(unit) + '</p><button class="action" disabled>' + fixed(button) + '</button>';
+  return extraCard('♨', fixed('stamp'), stay.stamp ? included + selectedExtra('stamp') : choice(1000, 'perStay', 'add')) +
+    extraCard('▱', fixed('linen'), stay.linen ? included + selectedExtra('linen') : choice(150, 'perSet', 'quantity')) +
+    extraCard('⚡', fixed('charger'), stay.charger ? included + selectedExtra('charger') : choice(250, 'perStay', 'add')) +
+    (stay.stamp && stay.linen && stay.charger ? '' : '<p><button class="action" disabled>' + fixed('pay') + '</button></p>');
 }
-const endViews = {
-  after: '<h2>Takk for oppholdet</h2>' + card('Kvitteringer', '<p>Stripe-kvitteringer vises her i 30 dager etter utsjekk. Eksempelbookingen har ingen Stripe-betalinger.</p>') + card('Totalt ladet', '<p>28,4 kWh <span class="small">· eksempelverdi</span></p>'),
-  expired: '<h2>Gjestelenken er utløpt</h2><p>Ta kontakt med verten hvis du har spørsmål om oppholdet.</p>',
-  cancelled: '<h2>Oppholdet er kansellert</h2>' + card('Kvitteringer', '<p>Eventuelle Stripe-kvitteringer er tilgjengelige i 30 dager etter kansellering. Denne eksempelbookingen har ingen.</p>')
-};
+const endPhases = ['after','expired','cancelled'];
+function renderEnd(phase) {
+  if (phase === 'expired') return '<h2>' + fixed('expired') + '</h2><p>' + fixed('contact') + '</p>';
+  const cancelled = phase === 'cancelled';
+  const receipts = card(fixed('receipts'), '<p>' + fixed(cancelled ? 'cancelReceiptWindow' : 'receiptWindow') + '</p>');
+  const energy = !cancelled && !booking ? card(fixed('chargeTotal'), '<p>' +
+    new Intl.NumberFormat(language).format(28.4) + ' kWh <span class="small">· ' + fixed('sample') + '</span></p>') : '';
+  return '<h2>' + fixed(cancelled ? 'cancelled' : 'thanks') + '</h2>' + receipts + energy;
+}
 const phase = document.querySelector('#phase');
 const season = document.querySelector('#season');
 const content = document.querySelector('#content');
@@ -165,17 +171,25 @@ function render() {
   document.documentElement.lang = language;
   languageSelect.value = language;
   languageSelect.setAttribute('aria-label', label('language'));
+  nav.setAttribute('aria-label', fixed('portal'));
+  document.querySelector('label[for="phase"]').textContent = fixed('preview');
+  document.querySelector('label[for="season"]').textContent = fixed('season');
+  for (const option of phase.options) {
+    option.text = ['before','during','departure'].includes(option.value) ? label(option.value) :
+      fixed(option.value === 'expired' ? 'expiryOption' : option.value);
+  }
+  for (const option of season.options) option.text = fixed(option.value);
   const phaseKey = phase.value;
   const stayData = booking || example;
   const arrival = clock(stayData.checkin);
   const departure = clock(stayData.checkout);
   const isWinter = season.value === 'winter';
-  document.querySelector('#dates').textContent = booking ? displayDate(booking.start) + ' – ' + displayDate(booking.end) : (isWinter ? 'Eksempelopphold · 12.–15. februar' : 'Eksempelopphold · 12.–15. juli');
-  nav.hidden = Object.hasOwn(endViews, phaseKey);
+  document.querySelector('#dates').textContent = booking ? displayDate(booking.start) + ' – ' + displayDate(booking.end) : (fixed('exampleStay') + ' · ' + displayDate(isWinter ? '2027-02-12' : '2027-07-12') + ' – ' + displayDate(isWinter ? '2027-02-15' : '2027-07-15'));
+  nav.hidden = endPhases.includes(phaseKey);
   nav.style.display = nav.hidden ? 'none' : '';
   season.disabled = nav.hidden;
   if (nav.hidden) {
-    content.innerHTML = booking ? endViews[phaseKey].replace(/<section class="card"><h3>Totalt ladet<\/h3>.*?<\/section>/, '').replace(/ (Eksempelbookingen har ingen Stripe-betalinger\.|Denne eksempelbookingen har ingen\.)/, '') : endViews[phaseKey];
+    content.innerHTML = renderEnd(phaseKey);
     document.querySelector('#hero').hidden = true;
     document.querySelector('#dates').hidden = true;
     return;
@@ -183,10 +197,10 @@ function render() {
   const hero = document.querySelector('#hero');
   hero.hidden = page !== 'stay';
   hero.className = 'hero ' + (phaseKey === 'before' ? 'cabin' : 'valley');
-  hero.setAttribute('aria-label', phaseKey === 'before' ? 'Illustrasjon av fjellhytte i vinterlandskap' : 'Illustrasjon av fjellandskap');
+  hero.setAttribute('aria-label', fixed(phaseKey === 'before' ? 'heroCabin' : 'heroValley'));
   document.querySelector('#dates').hidden = page !== 'stay';
   const stay = {
-    before: '<h2>' + (booking || language !== 'nb' ? label('before') : '5 dager til ankomst') + '</h2><section class="quick"><h3>' + label('checkin') + ' ' + arrival + '</h3></section><div class="arrival-actions">' + arrivalAction() + gate(false) + '</div>' + renderEntry(entryById('amenities')),
+    before: '<h2>' + (booking ? label('before') : fixed('countdown')) + '</h2><section class="quick"><h3>' + label('checkin') + ' ' + arrival + '</h3></section><div class="arrival-actions">' + arrivalAction() + gate(false) + '</div>' + renderEntry(entryById('amenities')),
     during: '<h2>' + label('during') + '</h2>' + gate(true) + renderEntry(entryById('wifi'), card) + '<section class="quick"><h3>' + label('checkout') + ' ' + departure + '</h3></section>' + renderEntry(entryById('checkout')),
     departure: '<h2>' + label('departure') + '</h2><h3>' + label('checkout') + ' ' + departure + '</h3>' + renderEntry(entryById('checkout'), card) + renderEntry(entryById('waste')) + gate(true)
   };
@@ -194,7 +208,7 @@ function render() {
     stay: stay[phaseKey],
     guide: '<h2>' + label('guide') + '</h2>' + guideCategory('guide'),
     activities: '<h2>' + label('activities') + '</h2>' + guideCategory(isWinter ? 'winter' : 'summer', card) +
-      section(isWinter ? 'Se sommeraktiviteter' : 'Se vinteraktiviteter', guideCategory(isWinter ? 'summer' : 'winter', card)) + guideCategory('all-year', card),
+      section(fixed(isWinter ? 'summerActivities' : 'winterActivities'), guideCategory(isWinter ? 'summer' : 'winter', card)) + guideCategory('all-year', card),
     extras: '<h2>' + label('extras') + '</h2>' + renderExtras(stayData)
   };
   content.innerHTML = views[page];
