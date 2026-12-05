@@ -20,7 +20,7 @@
    summary.textContent=s?(fresh?'Sist rapportert':'Rapportering forsinket'):'Ingen status';
    if(s){
     locked.textContent=s.locked?'Låst':'Ulåst';
-    locked.closest('.gate-metric').querySelector('svg path').setAttribute('d',s.locked?'M8 10V6a4 4 0 0 1 8 0v4':'M8 10V6a4 4 0 0 1 8 0');
+    locked.closest('.gate-metric').querySelector('svg path').setAttribute('d',s.locked?'M8 10V6a4 4 0 0 1 8 0v4':'M8 10V6a4 4 0 0 1 8 0v1');
     locked.closest('.gate-metric').dataset.level=fresh?(s.locked?'good':'warn'):'unknown';
     if(Number.isInteger(s.batteryPercent))battery.textContent=s.batteryPercent+' %';
    }
@@ -28,8 +28,9 @@
    log.replaceChildren();
    for(const e of data.events){const p=document.createElement('p');p.textContent=format(e.receivedAt)+' – '+(e.locked?'Låst':'Ulåst');log.append(p);}
    if(!data.events.length)log.textContent='Ingen registrerte hendelser.';
-   if(!manual)message.textContent='';
+   
    if(manual)message.textContent='Sist lagrede status hentet. Ingen direkte test av låsen.';
+   else if(message.textContent==='Kunne ikke hente dørlåsstatus.')message.textContent='';
   }catch{unknown();summary.textContent='Ukjent';contact.textContent='';message.textContent='Kunne ikke hente dørlåsstatus.';}
   finally{busy=false;if(manual)button.disabled=false;if(queued){queued=false;void refresh(true);}}
  }
