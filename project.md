@@ -1,3 +1,9 @@
+## Status 05.12.2026 – fysisk bomåpning bekreftet
+
+Bruker bekrefter at fysisk åpning av bom via MacroDroid ved trykk på Åpne bom i SKV138 Admin fungerer i PROD. Dette bekrefter ende-til-ende-funksjonen, men eksakt sluttkonfigurasjon av claim, lokal duplikatsperre, ACK og logg samt negative tester er ikke særskilt bekreftet i denne meldingen. Kontroller disse før endelig sikkerhetsgodkjenning. Ingen koderelease kreves for denne dokumentasjonsoppdateringen. Gjesteportalen utvikles i egen chat; SKV138 Admin, bom og dørlås videreføres her. Pushnavigasjon avventer reelt varmevarsel. Neste utviklingsområde etter sluttkontroll av bom er Homey-pilot for dørlås hjemme.
+
+---
+
 ## Gjeldende PROD-status 03.12.2026 – PR #18
 PR #11–18 er publisert. Siste funksjonelle merge: 0ba96993b9f8c6a12f1944243c40162fcce95406. Bruker bekreftet Published og deaktiverte Netlify. Adgang-design godkjent. Bookinger har Liste/Kalender, Liste som standard; Adgang erstatter Kalender i bunnmenyen. Ingen bomknapp på Oversikt. Bom og Dørlås er separate kort, sistnevnte kun deaktivert plassholder. Bomlogg sammenleggbar med dagens antall. Pushdestinasjoner implementert for oppgaver, bookinger og Adgang, gjennom innlogging. Faktisk pushnavigasjon ikke verifisert; bruker tester ved neste varmevarsel om ca. en uke. Statisk kontroll utført; isolert funksjonstest stoppet på manglende URL-API i testmiljø, bruker godkjente testing i PROD. Ingen SQL i PR #18. Fysisk bomåpning gjenstår; se bomservice.md. Eldre status nedenfor er historikk.
 
