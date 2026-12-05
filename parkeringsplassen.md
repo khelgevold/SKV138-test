@@ -1,3 +1,9 @@
+## Status 05.12.2026 – fysisk bomåpning bekreftet
+
+Bruker bekrefter at fysisk åpning av bom via MacroDroid ved trykk på Åpne bom i SKV138 Admin fungerer i PROD. Dette bekrefter ende-til-ende-funksjonen, men eksakt sluttkonfigurasjon av claim, lokal duplikatsperre, ACK og logg samt negative tester er ikke særskilt bekreftet i denne meldingen. Kontroller disse før endelig sikkerhetsgodkjenning. Ingen koderelease kreves for denne dokumentasjonsoppdateringen. Gjesteportalen utvikles i egen chat; SKV138 Admin, bom og dørlås videreføres her. Pushnavigasjon avventer reelt varmevarsel. Neste utviklingsområde etter sluttkontroll av bom er Homey-pilot for dørlås hjemme.
+
+---
+
 ## Gjeldende prioritering 03.12.2026
 Aktivt: fysisk bomtest i helgen, reelt varmevarsel om ca. en uke for pushnavigasjon, kalenderfrigjøring ved sletting. Adgang-design og separat deaktivert dørlåskort gjennomført i PR #18. Ingen bomknapp på Oversikt.
 Neste etter bom: Homey-pilot med egen dørlås hjemme før kjøp til hytta. Foreslått én Advanced Flow med fire innganger: lås opp, lås, hent status, og status-/batteriendring tilbake til SKV138. Kontroller faktisk låsestatus før handling, returner faktisk status, sikker claim før handling; ingen gjestetilgang til hjemmelås. Dynamisk knapp: låst grønn Lås opp, ulåst oransje Lås, ukjent deaktivert. Dørsensor separat hvis tilgjengelig. Ikke implementert. Verifiser støtte for PIN-administrasjon i Homey før kjøp. Fremtidig unike tidsavgrensede booking-PIN-er, automatisk oppretting/endring/sletting ved utsjekk/kansellering, meldingsmal og gjesteportal, permanente familiekoder og manuelle koder for håndverkere/vask, varsel ved feil. Gjesteportal eget senere prosjekt. Øvrige åpne ønsker: egen konto til Melinda (ikke bekreftet), headerbilder. Eldre status nedenfor er historikk.
