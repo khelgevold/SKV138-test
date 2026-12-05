@@ -6,8 +6,13 @@ export async function handler(event) {
  try {
   if(event.httpMethod==='POST'){
    const expected=process.env.SKV138_DOOR_STATUS_TOKEN || '';
-   const token=/^Bearer ([a-f0-9]{64})$/i.exec(event.headers?.authorization || event.headers?.Authorization || '')?.[1];
-   if(!/^[a-f0-9]{64}$/i.test(expected)||!token||!timingSafeEqual(Buffer.from(token,'hex'),Buffer.from(expected,'hex'))) return reply(401,{error:'authentication_required'});
+   const header=event.headers?.authorization || event.headers?.Authorization || '';
+   const token=/^Bearer ([a-f0-9]{64})$/i.exec(header)?.[1];
+   const reason=!expected?'config_missing':!/^[a-f0-9]{64}$/i.test(expected)?'config_invalid':!header?'header_missing':!token?'header_format':!timingSafeEqual(Buffer.from(token,'hex'),Buffer.from(expected,'hex'))?'token_mismatch':null;
+   if(reason){
+    console.warn('skv138-door-status authentication rejected:',reason);
+    return reply(401,{error:'authentication_required'});
+   }
    if(event.isBase64Encoded||typeof event.body!=='string'||event.body.length>512) return reply(400,{error:'invalid_status'});
    let body;try{body=JSON.parse(event.body)}catch{return reply(400,{error:'invalid_status'})}
    if(!body||typeof body!=='object'||Array.isArray(body))return reply(400,{error:'invalid_status'});
