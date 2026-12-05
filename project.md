@@ -1,3 +1,7 @@
+## 05.12.2026 – Homey forbindelsestest
+
+Webhook og Tag-overføring bekreftet manuelt. Separat owner-only probe med hash, fem minutters utløp og 30 sekunders sperre. SQL door-probe.sql kjørt, miljøvariabel konfigurert og statusnøkkel rotert ifølge bruker. UI testknapp, sekundvisning og kontaktstatus oppdatert. Syntaks kontrollert; reell ACK fra Homey via nytt endepunkt gjenstår. Test bekrefter Homey, ikke fysisk lås. Ingen fjernstyring.
+
 ## 05.12.2026 – Dørlås kontaktvarsling
 
 Separat kontaktvarsling implementert i eksisterende kvartersjobb, grense 15 minutter (normalt 15–30 minutter til varsel). Push ved brudd og gjenoppretting, Adgang som mål. Åtte simulerte tilfeller kontrollert; ekte push og samtidighet i database ikke verifisert. Bruker bekrefter SQL door-contact-alert.sql kjørt i PROD. Heartbeat bekrefter Homey, ikke fysisk lås. Direkte forbindelsestest og fjernstyring gjenstår. Eksponert token må roteres før publisering.
