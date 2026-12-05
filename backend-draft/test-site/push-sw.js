@@ -2,7 +2,7 @@
 self.addEventListener('push', event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { return; }
-  const gateAlert = ['skv138-gate-contact', 'skv138-gate-charger', 'skv138-gate-battery'].includes(data.kind);
+  const gateAlert = ['skv138-gate-contact', 'skv138-gate-charger', 'skv138-gate-battery', 'skv138-door-contact'].includes(data.kind);
   if (!gateAlert && !['skv138-task', 'skv138-calendar'].includes(data.kind)) return;
   if (typeof data.title !== 'string') return;
   event.waitUntil(self.registration.showNotification(data.title.slice(0,120), {
@@ -19,7 +19,7 @@ self.addEventListener('notificationclick', event => {
     const url = event.notification.data?.url;
     let parsed;
     try { parsed = new URL(typeof url==='string'?url:'/?tab=oppgaver',self.location.origin); } catch { parsed=new URL('/',self.location.origin); }
-    const tab=parsed.searchParams.get('tab') || (['skv138-gate-contact','skv138-gate-charger','skv138-gate-battery'].includes(event.notification.tag)?'adgang':null);
+    const tab=parsed.searchParams.get('tab') || (['skv138-gate-contact','skv138-gate-charger','skv138-gate-battery', 'skv138-door-contact'].includes(event.notification.tag)?'adgang':null);
     const safe=new URL('/',self.location.origin);
     if(parsed.origin===self.location.origin && ['adgang','bookinger','oppgaver'].includes(tab)){safe.searchParams.set('tab',tab);for(const key of ['task','booking']){const value=parsed.searchParams.get(key);if(value&&value.length<=200)safe.searchParams.set(key,value);}}
     const target=safe.href;

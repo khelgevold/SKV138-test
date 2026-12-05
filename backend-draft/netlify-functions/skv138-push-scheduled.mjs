@@ -2,6 +2,7 @@
 // Requires push-migration.sql, VAPID keys and SKV138_PUSH_OWNER_USER_ID.
 import pg from 'pg';
 import webpush from 'web-push';
+import { sendDoorContactAlert } from '../door-contact-alert.mjs';
 import { sendGateContactAlert } from '../gate-contact-alert.mjs';
 import { sendGatePowerAlert } from '../gate-power-alert.mjs';
 import { pendingPushTasks } from '../push-task-schedule.mjs';
@@ -46,9 +47,10 @@ export default async function handler() {
       JSON.stringify(message),
       {TTL:3600, timeout:5000},
     );
-    for (const type of ['contact', 'charger', 'battery']) {
+    for (const type of ['contact', 'charger', 'battery', 'door-contact']) {
       try {
         if (type === 'contact') await sendGateContactAlert(client, sendGateAlert);
+        else if (type === 'door-contact') await sendDoorContactAlert(client, sendGateAlert);
         else await sendGatePowerAlert(client, sendGateAlert, type);
       } catch (error) {
         console.error('SKV138 gate alert failed', type, error?.statusCode || error?.code || 'unknown');
