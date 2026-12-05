@@ -19,13 +19,14 @@
    summary.textContent=s?'Sist rapportert':'Ingen status';
    if(s){
     locked.textContent=s.locked?'Låst':'Ulåst';
-    locked.closest('.gate-metric').dataset.level=s.locked?'good':'warning';
+    locked.closest('.gate-metric').dataset.level=s.locked?'good':'warn';
     if(Number.isInteger(s.batteryPercent))battery.textContent=s.batteryPercent+' %';
    }
    q('[data-door-count]').textContent='· '+data.today+' i dag';
    log.replaceChildren();
    for(const e of data.events){const p=document.createElement('p');p.textContent=format(e.receivedAt)+' – '+(e.locked?'Låst':'Ulåst');log.append(p);}
    if(!data.events.length)log.textContent='Ingen registrerte hendelser.';
+   if(!manual)message.textContent='';
    if(manual)message.textContent='Sist lagrede status hentet. Ingen direkte test av låsen.';
   }catch{unknown();summary.textContent='Ukjent';contact.textContent='';message.textContent='Kunne ikke hente dørlåsstatus.';}
   finally{busy=false;button.disabled=false;}
