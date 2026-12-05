@@ -1,3 +1,7 @@
+## 05.12.2026 – Dørlås kontaktvarsling
+
+Separat kontaktvarsling implementert i eksisterende kvartersjobb, grense 15 minutter (normalt 15–30 minutter til varsel). Push ved brudd og gjenoppretting, Adgang som mål. Åtte simulerte tilfeller kontrollert; ekte push og samtidighet i database ikke verifisert. Bruker bekrefter SQL door-contact-alert.sql kjørt i PROD. Heartbeat bekrefter Homey, ikke fysisk lås. Direkte forbindelsestest og fjernstyring gjenstår. Eksponert token må roteres før publisering.
+
 ## Dørlås – 05.12.2026
 
 Homey/Verisure status fungerer etter PIN i enhetsinnstillinger. Homey-flow har manuell start, låsendring og femminutters rapportering via fast true/false. Periodisk rapportering må verifiseres. Obligatorisk før neste statusrelease: serverbasert overvåking, push ved uteblitt rapport i 15 minutter og ved gjenoppretting, deduplisering per brudd, navigasjon til Adgang. Rapport bekrefter Homey, ikke nødvendigvis fersk fysisk låsestatus. Eksponert status-token må roteres. Ingen fysisk fjernstyring i denne releasen.
