@@ -1,3 +1,7 @@
+## 05.12.2026 – Homey probe verifisert i PROD
+
+PR #22 merget (32afc10ff9d5624a8883ce88daa30834c00c4ffd). Bruker bekrefter «Forbindelse med Homey bekreftet.» Toveis probe fungerer. Fysisk styring fortsatt deaktivert. Negative tester og kontaktpush ikke verifisert. Neste: undersøk Homey HTTP-respons og fail-closed autorisasjon før fysisk kommando.
+
 ## 05.12.2026 – Homey forbindelsestest
 
 Webhook og Tag-overføring bekreftet manuelt. Separat owner-only probe med hash, fem minutters utløp og 30 sekunders sperre. SQL door-probe.sql kjørt, miljøvariabel konfigurert og statusnøkkel rotert ifølge bruker. UI testknapp, sekundvisning og kontaktstatus oppdatert. Syntaks kontrollert; reell ACK fra Homey via nytt endepunkt gjenstår. Test bekrefter Homey, ikke fysisk lås. Ingen fjernstyring.
