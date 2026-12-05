@@ -9,17 +9,18 @@
  const seconds=new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',hour:'2-digit',minute:'2-digit',second:'2-digit'});
  const day=new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',dateStyle:'short'});
  const format=v=>day.format(new Date(v))===day.format(new Date())?time.format(new Date(v)):day.format(new Date(v))+' '+time.format(new Date(v));
- let busy=false, queued=false;
+ let busy=false, testing=false;
  function unknown(){locked.textContent='Ukjent';locked.closest('.gate-metric').dataset.level='unknown';battery.textContent='– %';battery.closest('.gate-metric').dataset.level='unknown';}
- async function refresh(manual=false){
-  if(busy){if(manual)queued=true;return;}
-  busy=true;if(manual)button.disabled=true;
+ async function refresh(){
+  if(busy)return;
+  busy=true;
   try{
    const data=await api(), s=data.status;
    unknown();
    contact.textContent=s?'('+format(s.receivedAt)+')':'';
    const fresh=s&&Date.now()-Date.parse(s.receivedAt)<15*60*1000;
-   summary.textContent=s?(fresh?'Sist rapportert':'Rapportering forsinket'):'Ingen status';
+   summary.textContent=s?(fresh?'Tilkoblet':'Kontakt mistet'):'Ingen status';
+   summary.style.color=fresh?'#60b982':s?'#ed7773':'';
    if(s){
     locked.textContent=s.locked?'Låst':'Ulåst';
     locked.closest('.gate-metric').querySelector('svg path').setAttribute('d',s.locked?'M8 10V6a4 4 0 0 1 8 0v4':'M8 10V6a4 4 0 0 1 8 0v1');
@@ -31,15 +32,15 @@
    for(const e of data.events){const p=document.createElement('p');p.textContent=(day.format(new Date(e.receivedAt))===day.format(new Date())?'':day.format(new Date(e.receivedAt))+' ')+seconds.format(new Date(e.receivedAt))+' – '+(e.locked?'Låst':'Ulåst');log.append(p);}
    if(!data.events.length)log.textContent='Ingen registrerte hendelser.';
    
-   if(manual)message.textContent='Sist lagrede status hentet. Ingen direkte test av låsen.';
-   else if(message.textContent==='Kunne ikke hente dørlåsstatus.')message.textContent='';
-  }catch{unknown();summary.textContent='Ukjent';contact.textContent='';message.textContent='Kunne ikke hente dørlåsstatus.';}
-  finally{busy=false;if(manual)button.disabled=false;if(queued){queued=false;void refresh(true);}}
+   if(!testing&&message.textContent==='Kunne ikke hente dørlåsstatus.')message.textContent='';
+  }catch{unknown();summary.textContent='Ukjent';summary.style.color='';contact.textContent='';if(!testing)message.textContent='Kunne ikke hente dørlåsstatus.';}
+  finally{busy=false;}
  }
  more.addEventListener('click',()=>{log.hidden=!log.hidden;more.textContent=log.hidden?'Vis mer':'Vis mindre';});
  button.disabled=typeof probe!=='function';
  button.addEventListener('click',async()=>{
-  button.disabled=true;
+  if(testing)return;
+  testing=true;button.disabled=true;
   message.textContent='Tester forbindelse med Homey…';
   try{
    const start=await probe('POST',{action:'start'});
@@ -55,7 +56,7 @@
    message.textContent=confirmed?'Forbindelse med Homey bekreftet.':'Ingen testbekreftelse innen 15 sekunder.';
    if(confirmed)void refresh();
   }catch{message.textContent='Kunne ikke bekrefte forbindelsen. Vent 30 sekunder før ny test.';}
-  finally{button.disabled=false;}
+  finally{testing=false;button.disabled=false;}
  });
  const visible=()=>!document.hidden&&panel.getClientRects().length>0;
  setInterval(()=>{if(visible())refresh();},5000);
