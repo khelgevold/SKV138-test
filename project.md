@@ -1,3 +1,7 @@
+## Dørlås – 05.12.2026
+
+Homey/Verisure status fungerer etter PIN i enhetsinnstillinger. Homey-flow har manuell start, låsendring og femminutters rapportering via fast true/false. Periodisk rapportering må verifiseres. Obligatorisk før neste statusrelease: serverbasert overvåking, push ved uteblitt rapport i 15 minutter og ved gjenoppretting, deduplisering per brudd, navigasjon til Adgang. Rapport bekrefter Homey, ikke nødvendigvis fersk fysisk låsestatus. Eksponert status-token må roteres. Ingen fysisk fjernstyring i denne releasen.
+
 ## Status 05.12.2026 – fysisk bomåpning bekreftet
 
 Bruker bekrefter at fysisk åpning av bom via MacroDroid ved trykk på Åpne bom i SKV138 Admin fungerer i PROD. Dette bekrefter ende-til-ende-funksjonen, men eksakt sluttkonfigurasjon av claim, lokal duplikatsperre, ACK og logg samt negative tester er ikke særskilt bekreftet i denne meldingen. Kontroller disse før endelig sikkerhetsgodkjenning. Ingen koderelease kreves for denne dokumentasjonsoppdateringen. Gjesteportalen utvikles i egen chat; SKV138 Admin, bom og dørlås videreføres her. Pushnavigasjon avventer reelt varmevarsel. Neste utviklingsområde etter sluttkontroll av bom er Homey-pilot for dørlås hjemme.
