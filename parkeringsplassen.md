@@ -1,3 +1,7 @@
+## 08.12.2026 – Presisering elbillading
+
+Bruker presiserer at bookingens avhuking for elbillading skal trigge automatikken uansett om administrator registrerer før innsjekk, gjest kjøper via portal, eller administrator huker av etter innsjekk. Før innsjekk planlegges aktivering ved oppholdsstart; under opphold aktiveres umiddelbart. Portalbetaling må verifiseres før avhuking. Felles ønsket tilstand, ikke separate automatikker. Foreslått: deaktivering ved fjernet avhuking eller utsjekk, statusbekreftelse og avviksvarsling. Privat opphold, eksakte tidsvinduer og manuell overstyring avklares. Ingen kodeendring.
+
 ## 08.12.2026 – Samlet driftsvarsling og elbillader (bestilt)
 
 Ferdigstill og verifiser eksisterende automatiske pushvarsler. Koble på elbillader og bookingstyrt automatikk; avklar Homey-integrasjon, forhåndsbestilt/kjøpt lading, aktivering/deaktivering, bekreftet status, manuell overstyring og feilvarsling. Innstillinger → Pushvarsler skal liste alle varseltyper med status, sist mottatt og redigerbar pushtekst. Skill faktisk mottaksbekreftelse fra serverens sendetid; ikke vis mottatt uten klientkvittering. Foreslå kategorier Bom, Dørlås, Hyttevarme, Elbillader, Bookinger/kalender og Oppgaver; avklar Homey-varsler for å unngå duplikater. Fjern automatisk generering av oppgaver for varme på/av og bomtest; bruker sletter eksisterende selv. Ingen sletting av historikk. Ingen kodeendring eller publisering i denne dokumentasjonsoppdateringen.
