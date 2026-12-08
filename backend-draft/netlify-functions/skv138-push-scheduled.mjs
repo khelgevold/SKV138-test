@@ -2,6 +2,7 @@
 // Requires push-migration.sql, VAPID keys and SKV138_PUSH_OWNER_USER_ID.
 import pg from 'pg';
 import webpush from 'web-push';
+import { sendDoorCommandAlert } from '../door-command-alert.mjs';
 import { sendDoorContactAlert } from '../door-contact-alert.mjs';
 import { sendGateContactAlert } from '../gate-contact-alert.mjs';
 import { sendGatePowerAlert } from '../gate-power-alert.mjs';
@@ -47,9 +48,10 @@ export default async function handler() {
       JSON.stringify(message),
       {TTL:3600, timeout:5000},
     );
-    for (const type of ['contact', 'charger', 'battery', 'door-contact']) {
+    for (const type of ['contact', 'charger', 'battery', 'door-contact', 'door-command']) {
       try {
         if (type === 'contact') await sendGateContactAlert(client, sendGateAlert);
+        else if (type === 'door-command') await sendDoorCommandAlert(client, sendGateAlert);
         else if (type === 'door-contact') await sendDoorContactAlert(client, sendGateAlert);
         else await sendGatePowerAlert(client, sendGateAlert, type);
       } catch (error) {
