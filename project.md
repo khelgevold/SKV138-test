@@ -1,3 +1,7 @@
+## Gjeldende status 08.12.2026 – automatisert drift
+
+Se fremdriftsplan.md for samlet status, syv faser, testforbehold og neste handling. Nyeste beslutninger: felles pushregister med redigerbar tekst og mottaksstatus, uavhengig Homey-overvåking, kalenderhenting, bookingstyrt elbillader med privat default på. IcalCalendar har synkroniseringsfeil-kort; direkte Homey-varsling mulig, ikke bekreftet konfigurert. Ingen funksjonell release i denne dokumentasjonsrunden. Eldre status er historikk.
+
 ## 05.12.2026 – Homey probe verifisert i PROD
 
 PR #22 merget (32afc10ff9d5624a8883ce88daa30834c00c4ffd). Bruker bekrefter «Forbindelse med Homey bekreftet.» Toveis probe fungerer. Fysisk styring fortsatt deaktivert. Negative tester og kontaktpush ikke verifisert. Neste: undersøk Homey HTTP-respons og fail-closed autorisasjon før fysisk kommando.
