@@ -48,7 +48,7 @@ export async function handler(event) {
     client=await configuredDatabasePool().connect();
     if(!await permitted(client,user))return reply(403,{error:'access_denied'});
     if(event.httpMethod==='GET'){
-      const result=await client.query("SELECT desired_locked,requested_at,expires_at,claimed_at,confirmed_at,CASE WHEN outcome='pending' AND expires_at<now() THEN 'unconfirmed' ELSE outcome END AS outcome FROM public.skv138_door_commands ORDER BY requested_at DESC LIMIT 100");
+      const result=await client.query("SELECT c.desired_locked,c.requested_at,c.expires_at,c.claimed_at,c.confirmed_at,CASE WHEN c.outcome='failed' THEN 'failed' WHEN c.claimed_at IS NOT NULL AND EXISTS (SELECT 1 FROM public.skv138_door_events e WHERE e.locked=c.desired_locked AND e.received_at>=c.claimed_at AND e.received_at<=c.requested_at+interval '2 minutes') THEN 'status_confirmed' WHEN c.requested_at<now()-interval '2 minutes' OR (c.claimed_at IS NULL AND c.expires_at<now()) THEN 'unconfirmed' ELSE c.outcome END AS outcome FROM public.skv138_door_commands c ORDER BY c.requested_at DESC LIMIT 100");
       return reply(200,{commands:result.rows});
     }
     if(process.env.SKV138_DOOR_COMMAND_ENABLED!=='true')return reply(503,{error:'physical_control_disabled'});
