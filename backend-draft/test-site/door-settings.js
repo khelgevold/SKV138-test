@@ -15,6 +15,24 @@
  control.type='button';control.className=button.className;control.textContent='Låsestyring';control.disabled=true;
  const commandMessage=document.createElement('p');commandMessage.setAttribute('role','status');
  button.after(control,commandMessage);
+ const history=document.createElement('details');
+ const historyTitle=document.createElement('summary');historyTitle.textContent='Kommandohistorikk';
+ const historyList=document.createElement('div');history.append(historyTitle,historyList);commandMessage.after(history);
+ async function refreshHistory(){
+  if(typeof command!=='function'||!history.open)return;
+  try{
+   const data=await command();
+   historyList.replaceChildren();
+   for(const e of data.commands||[]){
+    const p=document.createElement('p');
+    const status=e.outcome==='failed'?'Feil rapportert':e.outcome==='reported'?'Utførelse rapportert av Homey':e.outcome==='unconfirmed'?'Ubekreftet':e.claimed_at?'Godkjent – venter på resultat':'Venter på godkjenning';
+    p.textContent=format(e.requested_at)+' – '+(e.desired_locked?'Lås igjen':'Lås opp')+' – '+status;
+    historyList.append(p);
+   }
+   if(!historyList.childNodes.length)historyList.textContent='Ingen kommandoer.';
+  }catch{historyList.textContent='Kunne ikke hente kommandohistorikk.';}
+ }
+ history.addEventListener('toggle',()=>{if(history.open)void refreshHistory();});
  let current=null, sending=false, blockedUntil=0;
  function updateControl(){
   const fresh=current&&Date.now()-Date.parse(current.receivedAt)<10*60*1000;
@@ -94,6 +112,6 @@
   finally{testing=false;button.disabled=false;}
  });
  const visible=()=>!document.hidden&&panel.getClientRects().length>0;
- setInterval(()=>{if(visible())refresh();},5000);
+ setInterval(()=>{if(visible()){refresh();void refreshHistory();}},5000);
  if(visible())refresh();
 })();
