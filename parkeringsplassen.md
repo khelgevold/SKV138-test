@@ -1,3 +1,7 @@
+## 08.12.2026 – Elbillading ved private bookinger (avklart)
+
+Bruker beslutter at elbillading skal være aktivert som standard på alle private bookinger. Samme bookingstyrte automatikk som for utleie: aktivering innenfor oppholdet, deaktivering ved avslutning. Manuell overstyring foreslått beholdt. Ingen kodeendring.
+
 ## 08.12.2026 – Presisering elbillading
 
 Bruker presiserer at bookingens avhuking for elbillading skal trigge automatikken uansett om administrator registrerer før innsjekk, gjest kjøper via portal, eller administrator huker av etter innsjekk. Før innsjekk planlegges aktivering ved oppholdsstart; under opphold aktiveres umiddelbart. Portalbetaling må verifiseres før avhuking. Felles ønsket tilstand, ikke separate automatikker. Foreslått: deaktivering ved fjernet avhuking eller utsjekk, statusbekreftelse og avviksvarsling. Privat opphold, eksakte tidsvinduer og manuell overstyring avklares. Ingen kodeendring.
