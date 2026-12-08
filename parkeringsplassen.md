@@ -1,3 +1,7 @@
+## 08.12.2026 – Overført til aktiv fremdriftsplan
+
+Se fremdriftsplan.md for prioriterte leveranser og åpne avklaringer. IcalCalendar har kortet Synkroniseringsfeil oppstod; bruker kan varsle direkte fra Homey. SKV138 skal uavhengig overvåke Homey og Homey-spesifikk kalenderhenting. Homey-varsler kan listes som eksternt administrert; ikke påstå mottak eller redigering uten integrasjon. Tidligere ønsker beholdes.
+
 ## 08.12.2026 – Uavhengig Homey-overvåking
 
 Bruker presiserer at all oppvarming styres av Homey, men at det mangler uavhengig varsling hvis Homey er ute av drift. Krav: SKV138 overvåker Homey uten å være avhengig av Homey for å sende feilvarsel. Foreslått separat heartbeat hvert 5. minutt, kontaktbrudd etter 15 min og gjenopprettingsvarsel, kontroll via eksisterende Netlify-jobb (15 min intervall, faktisk varsel normalt 15–30 min etter siste rapport). Skill generell Homey-kontakt fra enhetsstatus og faktisk temperaturkommando; samordne varsler for å unngå duplikater ved felles kontaktbrudd. Inkluder i Innstillinger → Pushvarsler med status, mottak og redigerbar tekst. Ingen kodeendring.
