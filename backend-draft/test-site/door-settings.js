@@ -10,12 +10,47 @@
  const day=new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',dateStyle:'short'});
  const format=v=>day.format(new Date(v))===day.format(new Date())?time.format(new Date(v)):day.format(new Date(v))+' '+time.format(new Date(v));
  let busy=false, testing=false;
+ const command=window.parent.__SKV138_DOOR_COMMAND_API__;
+ const control=document.createElement('button');
+ control.type='button';control.className=button.className;control.textContent='Låsestyring';control.disabled=true;
+ const commandMessage=document.createElement('p');commandMessage.setAttribute('role','status');
+ button.after(control,commandMessage);
+ let current=null, sending=false, blockedUntil=0;
+ function updateControl(){
+  const fresh=current&&Date.now()-Date.parse(current.receivedAt)<10*60*1000;
+  control.disabled=typeof command!=='function'||!fresh||sending||Date.now()<blockedUntil;
+  control.textContent=current?(current.locked?'Lås opp':'Lås igjen'):'Låsestyring';
+ }
+ control.addEventListener('click',async()=>{
+  updateControl();if(control.disabled)return;
+  const desired=!current.locked;
+  if(!window.confirm(desired?'Vil du låse igjen døren?':'Vil du låse opp døren?'))return;
+  updateControl();if(control.disabled||!current||desired===current.locked)return;
+  sending=true;blockedUntil=Date.now()+120000;updateControl();
+  commandMessage.textContent='Sender kommando…';
+  try{
+   const sentAt=Date.now();
+   const result=await command('POST',{action:'start',locked:desired});
+   commandMessage.textContent=result.status==='requested'?'Kommando sendt. Venter på låsestatus…':'Ubekreftet kommando. Kontroller låsen.';
+   for(let i=0;i<20;i++){
+    await new Promise(resolve=>setTimeout(resolve,1500));
+    const data=await api();
+    if(data.status?.locked===desired&&Date.parse(data.status.receivedAt)>=sentAt){
+     commandMessage.textContent=desired?'Låst – rapportert av Homey.':'Ulåst – rapportert av Homey.';
+     blockedUntil=Math.max(sentAt+30000,Date.now());break;
+    }
+    if(i===19)commandMessage.textContent='Ingen bekreftet låsestatus. Kontroller låsen før nytt forsøk.';
+   }
+  }catch{commandMessage.textContent='Kommando ikke bekreftet. Kontroller låsen før nytt forsøk.';}
+  finally{sending=false;updateControl();void refresh();}
+ });
  function unknown(){locked.textContent='Ukjent';locked.closest('.gate-metric').dataset.level='unknown';battery.textContent='– %';battery.closest('.gate-metric').dataset.level='unknown';}
  async function refresh(){
   if(busy)return;
   busy=true;
   try{
    const data=await api(), s=data.status;
+   current=s;updateControl();
    unknown();
    contact.textContent=s?'('+format(s.receivedAt)+')':'';
    const fresh=s&&Date.now()-Date.parse(s.receivedAt)<15*60*1000;
@@ -33,7 +68,7 @@
    if(!data.events.length)log.textContent='Ingen registrerte hendelser.';
    
    if(!testing&&message.textContent==='Kunne ikke hente dørlåsstatus.')message.textContent='';
-  }catch{unknown();summary.textContent='Ukjent';summary.style.color='';contact.textContent='';if(!testing)message.textContent='Kunne ikke hente dørlåsstatus.';}
+  }catch{current=null;updateControl();unknown();summary.textContent='Ukjent';summary.style.color='';contact.textContent='';if(!testing)message.textContent='Kunne ikke hente dørlåsstatus.';}
   finally{busy=false;}
  }
  more.addEventListener('click',()=>{log.hidden=!log.hidden;more.textContent=log.hidden?'Vis mer':'Vis mindre';});
