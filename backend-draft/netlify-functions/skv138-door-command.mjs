@@ -31,11 +31,12 @@ export async function handler(event) {
       if(typeof body.requestId!=='string'||!pattern.test(body.requestId)) return reply(400,{error:'invalid_request'});
       client=await configuredDatabasePool().connect();
       if(body.action==='claim'){
-        const result=await client.query("UPDATE public.skv138_door_commands SET claimed_at=clock_timestamp() WHERE request_hash=$1 AND claimed_at IS NULL AND expires_at>clock_timestamp() AND outcome IN ('pending','unconfirmed') RETURNING desired_locked",[hash(body.requestId)]);
+        if(process.env.SKV138_DOOR_COMMAND_ENABLED!=='true')return reply(503,{error:'physical_control_disabled'});
+        const result=await client.query("UPDATE public.skv138_door_commands SET claimed_at=clock_timestamp() WHERE request_hash=$1 AND claimed_at IS NULL AND expires_at>clock_timestamp() AND outcome IN ('pending','unconfirmed') AND EXISTS (SELECT 1 FROM public.skv138_door_status s WHERE s.singleton=true AND s.received_at>clock_timestamp()-interval '10 minutes' AND s.locked<>skv138_door_commands.desired_locked) RETURNING desired_locked",[hash(body.requestId)]);
         return result.rowCount===1?approved(result.rows[0].desired_locked):reply(409,{error:'not_approved'});
       }
       if(!['reported','failed'].includes(body.outcome)) return reply(400,{error:'invalid_outcome'});
-      const result=await client.query("UPDATE public.skv138_door_commands SET confirmed_at=clock_timestamp(),outcome=$2 WHERE request_hash=$1 AND claimed_at IS NOT NULL AND confirmed_at IS NULL AND claimed_at>clock_timestamp()-interval '2 minutes' RETURNING request_hash",[hash(body.requestId),body.outcome]);
+      const result=await client.query("UPDATE public.skv138_door_commands SET confirmed_at=clock_timestamp(),outcome=$2 WHERE request_hash=$1 AND claimed_at IS NOT NULL AND claimed_at>clock_timestamp()-interval '2 minutes' RETURNING request_hash",[hash(body.requestId),body.outcome]);
       return result.rowCount===1?reply(200,{received:true}):reply(409,{error:'not_pending'});
     }
     const {issuer}=configuration();
@@ -50,6 +51,7 @@ export async function handler(event) {
       const result=await client.query("SELECT desired_locked,requested_at,expires_at,claimed_at,confirmed_at,CASE WHEN outcome='pending' AND expires_at<now() THEN 'unconfirmed' ELSE outcome END AS outcome FROM public.skv138_door_commands ORDER BY requested_at DESC LIMIT 100");
       return reply(200,{commands:result.rows});
     }
+    if(process.env.SKV138_DOOR_COMMAND_ENABLED!=='true')return reply(503,{error:'physical_control_disabled'});
     if(typeof body.locked!=='boolean')return reply(400,{error:'invalid_desired_status'});
     let url;try{url=webhook()}catch{return reply(503,{error:'command_not_configured'})}
     const requestId=randomBytes(32).toString('hex');
