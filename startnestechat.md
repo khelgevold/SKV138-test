@@ -1,3 +1,11 @@
+## Gjeldende overlevering 08.12.2026 – les først
+
+Fortsett SKV138 Admin, ikke gjesteportalen. Repo khelgevold/SKV138-test, branch release/skv138-prod, https://skv138.helgevold.no. Les utviklingsregler.md, project.md, fremdriftsplan.md, parkeringsplassen.md, bomservice.md og kalendersynkronisering.md samt relevant faktisk kode. Nyeste status overstyrer historikk. Kun PROD; prep-gren for kode, ingen merge/deploy uten eksplisitt godkjenning. Bruker har låst jobb-PC, kun nettleser/mobil. Utfør selv tilgjengelig GitHub-arbeid; stopp ved nødvendige brukerhandlinger. Komplett kopierbar SQL, ingen hemmeligheter i chat, ingen nye kostnader uten avklaring.
+
+Følg syv faser i fremdriftsplan.md: adgang, pushregister, Homey-overvåking, kalender/varme, laderintegrasjon, bookingautomatikk, sluttkontroll. Start med å verifisere faktisk dørlåsstatus og gjenstående sikkerhetstester; siste dokumenterte PR22 bekrefter probe, mens nyere prosjektkontekst omtaler fungerende låsekommandoer. Ikke anta eller gjenta arbeid uten å kontrollere. Roter eksponert status-token før neste relevante release. Bom fysisk åpning bekreftet, sikkerhetskontroller gjenstår. Ikke fjern varmeoppgavegenerering før sikkerhetsnett er verifisert; bruker sletter eksisterende oppgaver selv. Private bookinger har elbillading aktivert som standard. Alle nye krav og åpne avklaringer står i fremdriftsplan.md. Presenter kort neste konkrete steg og utfør tilgjengelig arbeid. Oppdater dokumentasjon ved milepæler.
+
+---
+
 ## Status 05.12.2026 – fysisk bomåpning bekreftet
 
 Bruker bekrefter at fysisk åpning av bom via MacroDroid ved trykk på Åpne bom i SKV138 Admin fungerer i PROD. Dette bekrefter ende-til-ende-funksjonen, men eksakt sluttkonfigurasjon av claim, lokal duplikatsperre, ACK og logg samt negative tester er ikke særskilt bekreftet i denne meldingen. Kontroller disse før endelig sikkerhetsgodkjenning. Ingen koderelease kreves for denne dokumentasjonsoppdateringen. Gjesteportalen utvikles i egen chat; SKV138 Admin, bom og dørlås videreføres her. Pushnavigasjon avventer reelt varmevarsel. Neste utviklingsområde etter sluttkontroll av bom er Homey-pilot for dørlås hjemme.
