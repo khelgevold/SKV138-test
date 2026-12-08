@@ -11,10 +11,11 @@
  const format=v=>day.format(new Date(v))===day.format(new Date())?time.format(new Date(v)):day.format(new Date(v))+' '+time.format(new Date(v));
  let busy=false, testing=false;
  const command=window.parent.__SKV138_DOOR_COMMAND_API__;
- const control=document.createElement('button');
- control.type='button';control.className=button.className;control.textContent='Låsestyring';control.disabled=true;
+ const control=panel.querySelector('button.primary[disabled]');
+ if(!control)return;
+ control.type='button';control.textContent='Låsestyring';control.disabled=true;
  const commandMessage=document.createElement('p');commandMessage.setAttribute('role','status');
- button.after(control,commandMessage);
+ control.after(commandMessage);
  const history=document.createElement('details');
  const historyTitle=document.createElement('summary');historyTitle.textContent='Kommandohistorikk';
  const historyList=document.createElement('div');history.append(historyTitle,historyList);commandMessage.after(history);
