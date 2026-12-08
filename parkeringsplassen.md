@@ -1,3 +1,7 @@
+## 08.12.2026 – Samlet driftsvarsling og elbillader (bestilt)
+
+Ferdigstill og verifiser eksisterende automatiske pushvarsler. Koble på elbillader og bookingstyrt automatikk; avklar Homey-integrasjon, forhåndsbestilt/kjøpt lading, aktivering/deaktivering, bekreftet status, manuell overstyring og feilvarsling. Innstillinger → Pushvarsler skal liste alle varseltyper med status, sist mottatt og redigerbar pushtekst. Skill faktisk mottaksbekreftelse fra serverens sendetid; ikke vis mottatt uten klientkvittering. Foreslå kategorier Bom, Dørlås, Hyttevarme, Elbillader, Bookinger/kalender og Oppgaver; avklar Homey-varsler for å unngå duplikater. Fjern automatisk generering av oppgaver for varme på/av og bomtest; bruker sletter eksisterende selv. Ingen sletting av historikk. Ingen kodeendring eller publisering i denne dokumentasjonsoppdateringen.
+
 ## Status 05.12.2026 – fysisk bomåpning bekreftet
 
 Bruker bekrefter at fysisk åpning av bom via MacroDroid ved trykk på Åpne bom i SKV138 Admin fungerer i PROD. Dette bekrefter ende-til-ende-funksjonen, men eksakt sluttkonfigurasjon av claim, lokal duplikatsperre, ACK og logg samt negative tester er ikke særskilt bekreftet i denne meldingen. Kontroller disse før endelig sikkerhetsgodkjenning. Ingen koderelease kreves for denne dokumentasjonsoppdateringen. Gjesteportalen utvikles i egen chat; SKV138 Admin, bom og dørlås videreføres her. Pushnavigasjon avventer reelt varmevarsel. Neste utviklingsområde etter sluttkontroll av bom er Homey-pilot for dørlås hjemme.
