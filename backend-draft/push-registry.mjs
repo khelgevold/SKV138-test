@@ -55,6 +55,7 @@ export const pushTypes = Object.freeze({
     "body": "Kontroller dørlåsen hjemme. Ønsket låsestatus er ikke sikkert bekreftet.",
     "critical": true
   },
+  "calendar-new-booking": {"id":"calendar-new-booking","category":"Bookinger og kalender","kind":"skv138-calendar","title":"SKV138 – ny booking","body":"En booking fra {platform} venter på registrering.","critical":false},
   "task-reminder": {
     "id": "task-reminder",
     "category": "Oppgaver",
@@ -67,6 +68,6 @@ export const pushTypes = Object.freeze({
 export function resolvePushType(id, preferences = {}, variables = {}) {
   if (!Object.hasOwn(pushTypes,id)) throw new Error('unknown_push_type');
   const type = pushTypes[id];
-  const render = value => value.replace(/\{taskTitle\}/g, () => String(variables.taskTitle ?? 'Oppgave'));
+  const render = value => value.replace(/\{taskTitle\}/g, () => String(variables.taskTitle ?? 'Oppgave')).replace(/\{platform\}/g, () => String(variables.platform ?? 'Testplattform'));
   return { ...type, enabled: type.critical || preferences.enabled !== false, title: render(preferences.title_override ?? type.title).slice(0,120), body: render(preferences.body_override ?? type.body).slice(0,240) };
 }
