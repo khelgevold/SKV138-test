@@ -26,7 +26,7 @@
    historyList.replaceChildren();
    for(const e of data.commands||[]){
     const p=document.createElement('p');
-    const status=e.outcome==='status_confirmed'?'Låsestatus bekreftet':e.outcome==='failed'?'Feil rapportert':e.outcome==='reported'?'Utførelse rapportert av Homey':e.outcome==='unconfirmed'?'Ubekreftet':e.claimed_at?'Godkjent – venter på resultat':'Venter på godkjenning';
+    const status=e.outcome==='status_confirmed'?'Låsestatus bekreftet':e.outcome==='failed'?'Feil rapportert':e.outcome==='reported'?'Utførelse rapportert av Homey':e.outcome==='unconfirmed'?(e.confirmed_at?'Utført av Homey – låsestatus ikke bekreftet':'Ubekreftet'):e.claimed_at?'Godkjent – venter på resultat':'Venter på godkjenning';
     p.textContent=format(e.requested_at)+' – '+(e.desired_locked?'Lås igjen':'Lås opp')+' – '+status;
     historyList.append(p);
    }
