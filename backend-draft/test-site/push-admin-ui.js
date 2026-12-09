@@ -23,7 +23,7 @@
         const group=el('details',null,root);group.className='settings-accordion';
         el('summary',category,group);
         const types=data.types.filter(t=>t.category===category);
-        if(!types.length)el('p','Ingen integrerte varslingstyper ennå.',group);
+        if(!types.length)el('p',category==='Homey'||category==='Hyttevarme'?'Eventuelle direkte Homey-varsler administreres i Homey. Ingen integrerte varslingstyper ennå.':'Ingen integrerte varslingstyper ennå.',group);
         for(const t of types){
           const d=el('details',null,group);d.style.cssText='padding:10px 0;border-bottom:1px solid #ddd';
           const p=t.preferences||{};
@@ -35,6 +35,7 @@
           const title=el('input',null,el('label','Tittel',d));title.maxLength=120;title.value=p.title_override??t.title;
           const body=el('textarea',null,el('label','Melding',d));body.maxLength=240;body.rows=3;body.value=p.body_override??t.body;body.style.width='100%';
           if(t.id==='task-reminder')el('small','{taskTitle} erstattes med oppgavenavnet.',d);
+          if(t.id==='calendar-new-booking')el('small','{platform} erstattes med bookingplattformen.',d);
           const actions=el('div',null,d);actions.style.cssText='display:flex;flex-wrap:wrap;gap:6px';
           const msg=el('p','',d);msg.setAttribute('role','status');
           const buttons=[];
