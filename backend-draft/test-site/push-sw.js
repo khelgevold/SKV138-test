@@ -19,7 +19,7 @@ self.addEventListener('push', event => {
     body: typeof data.body === 'string' ? data.body.slice(0,240) : 'Du har en oppgave i SKV138.',
     icon: '/skv138-icon.png',
     badge: '/skv138-icon.png',
-    tag: gateAlert ? data.kind : typeof data.taskId === 'string' ? 'skv138-task-' + data.taskId.slice(0,120) : 'skv138-task',
+    tag: data.isTest === true ? 'skv138-test-' + data.deliveryId : gateAlert ? data.kind : typeof data.taskId === 'string' ? 'skv138-task-' + data.taskId.slice(0,120) : 'skv138-task',
     data: { deliveryId:data.deliveryId, receiptToken:data.receiptToken, url: gateAlert ? '/?tab=adgang' : data.kind === 'skv138-calendar' ? '/?tab=bookinger'+(data.bookingId!=null?'&booking='+encodeURIComponent(String(data.bookingId)):'') : '/?tab=oppgaver'+(typeof data.taskId==='string'?'&task='+encodeURIComponent(data.taskId):'') }
   }).then(() => acknowledge(data,'received')));
 });
