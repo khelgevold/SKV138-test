@@ -13,6 +13,6 @@ export async function sendDoorCommandAlert(client, send) {
     const id='door-command:'+c.request_hash;
     const claim=await client.query('INSERT INTO public.skv138_push_sent(task_id) VALUES($1) ON CONFLICT DO NOTHING RETURNING task_id',[id]);
     if(!claim.rowCount)continue;
-    await send({kind:'skv138-door-contact',title:'SKV138: Låsekommando ikke bekreftet',body:'Kontroller dørlåsen hjemme. Ønsket låsestatus er ikke sikkert bekreftet.'});
+    await send({typeId:'door-command-unconfirmed',kind:'skv138-door-contact',title:'SKV138: Låsekommando ikke bekreftet',body:'Kontroller dørlåsen hjemme. Ønsket låsestatus er ikke sikkert bekreftet.'});
   }
 }

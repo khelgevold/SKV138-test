@@ -1,5 +1,6 @@
 import { randomUUID, createHash } from 'node:crypto';
 import webpush from 'web-push';
+import { deliverPush } from './push-delivery.mjs';
 import { CalendarImportError } from './calendar-import.mjs';
 import { readCalendarSource } from './calendar-source.mjs';
 import { acquireCalendarSync, completeCalendarSync, failCalendarSync } from './calendar-repository.mjs';
@@ -30,11 +31,9 @@ async function notifyCalendarImports(client, platform, deadline) {
       'ON CONFLICT DO NOTHING RETURNING task_id', [id]);
     if (!claim.rowCount) continue;
     try {
-      await webpush.sendNotification({ endpoint: sub.endpoint,
-        keys: { p256dh: sub.p256dh, auth: sub.auth_key } }, JSON.stringify({
-        kind: 'skv138-calendar', taskId: id, title: 'SKV138 – ny booking',
-        body: 'En booking fra ' + platform + ' venter på registrering.',
-      }), { TTL: 3600, timeout: 3000 });
+      await deliverPush(client, payload => webpush.sendNotification({ endpoint: sub.endpoint,
+        keys: { p256dh: sub.p256dh, auth: sub.auth_key } }, JSON.stringify(payload),
+        { TTL: 3600, timeout: 3000 }), {typeId:'calendar-new-booking',taskId:id}, {variables:{platform}});
     } catch (error) {
       if ([404, 410].includes(error?.statusCode)) {
         await client.query('DELETE FROM public.skv138_push_subscriptions WHERE endpoint=$1', [sub.endpoint]);

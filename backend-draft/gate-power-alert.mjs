@@ -37,6 +37,7 @@ export async function sendGatePowerAlert(client, send, type) {
       );
       if (pending.rowCount) {
         await send({
+          typeId: 'gate-' + type,
           kind: 'skv138-gate-' + type,
           title: alert.title,
           body: alert.body,
