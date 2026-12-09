@@ -1,10 +1,12 @@
 const contactLostMessage = {
+  typeId: 'gate-contact-lost',
   kind: 'skv138-gate-contact',
   title: 'SKV138: Bomtelefonen har ikke rapportert',
   body: 'Det har gått minst 45 minutter siden siste statusmelding fra bomtelefonen.',
 };
 
 const contactRestoredMessage = {
+  typeId: 'gate-contact-restored',
   kind: 'skv138-gate-contact',
   title: 'SKV138: Bomtelefonen rapporterer igjen',
   body: 'SKV138 har mottatt en ny statusmelding fra bomtelefonen.',
