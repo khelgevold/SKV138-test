@@ -18,7 +18,7 @@ export async function handler(event) {
     return reply(401,{error:'authentication_required'});
    }
    if(event.isBase64Encoded||typeof event.body!=='string'||event.body.length>512) return invalid();
-   let body;try{body=JSON.parse(event.body)}catch{return reply(400,{error:'invalid_status'})}
+   let body;try{body=JSON.parse(event.body)}catch{return invalid()}
    if(!body||typeof body!=='object'||Array.isArray(body))return invalid();
    const raw=typeof body.locked==='string'?body.locked.trim().toLowerCase():body.locked;
    const locked=[true,'true','ja','yes'].includes(raw)?true:[false,'false','nei','no'].includes(raw)?false:null;
