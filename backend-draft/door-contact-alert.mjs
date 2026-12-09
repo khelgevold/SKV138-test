@@ -1,10 +1,12 @@
 const contactLostMessage = {
+  typeId: 'door-contact-lost',
   kind: 'skv138-door-contact',
   title: 'SKV138: Dørlåsen har ikke rapportert',
   body: 'Det har gått minst 15 minutter siden siste statusmelding fra Homey for dørlåsen.',
 };
 
 const contactRestoredMessage = {
+  typeId: 'door-contact-restored',
   kind: 'skv138-door-contact',
   title: 'SKV138: Dørlåsen rapporterer igjen',
   body: 'SKV138 har mottatt en ny statusmelding fra Homey for dørlåsen.',
