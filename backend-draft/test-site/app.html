@@ -2268,6 +2268,42 @@ renderRules=function(){skvMultiRenderRules();skvPlatformChecks('rulePlatform',st
 const skvMultiRenderMessages=renderMessages;
 renderMessages=function(){skvMultiRenderMessages();skvPlatformChecks('msgPlatform',state.messageTemplates.find(m=>m.id===editingMessage));};
 
+function skvRankMessages(list){return [...list].sort((a,b)=>skvSelectedPlatforms(a).length-skvSelectedPlatforms(b).length);}
+function skvMessageChoice(list,label){
+ const ranked=skvRankMessages(list);if(!ranked.length)return null;
+ if(ranked.length===1)return ranked[0];
+ const answer=prompt(label+' (Enter for anbefalt mal):\n'+ranked.map((m,i)=>(i+1)+'. '+m.name).join('\n'),'1');
+ if(answer===null)return null;
+ return ranked[Number(answer)-1]||null;
+}
+openMessageForTask=function(id){
+ const t=tasks().find(x=>x.id===id);if(!t)return;
+ const rule=state.taskRules.find(r=>r.id===t.ruleId);
+ const b=(t.platform==='Privat booking'?state.privateStays:state.bookings).find(x=>String(x.id)===String(t.bookingId));if(!b)return;
+ const eligible=state.messageTemplates.filter(m=>skvMatchesPlatform(m,t.platform));
+ const kind=rule?.task||t.task;
+ if(!kind||kind==='none')return;
+ if(kind.startsWith('fixed:')){
+ const m=eligible.find(x=>x.id===kind.slice(6));if(!m){alert('Valgt meldingsmal er ikke tilgjengelig for plattformen.');return;}copyTextV8(fillMessage(m,b));return;
+ }
+ const m=skvMessageChoice(eligible.filter(x=>x.task===kind),'Velg meldingsmal');if(!m){if(!eligible.some(x=>x.task===kind))alert('Ingen passende meldingsmal.');return;}
+ const mask=['stamp','linen','charger'].reduce((n,k,i)=>n+(b[k]?0:1<<i),0);
+ const sales=kind==='welcome'&&mask?skvRankMessages(eligible.filter(x=>x.task==='sales-'+mask)):[];
+ let extra=null;
+ if(sales.length){extra=skvMessageChoice(sales,'Velg mersalgstekst');if(!extra)return;}
+ copyTextV8([m,extra].filter(Boolean).map(x=>fillMessage(x,b).trim()).join('\n\n'));
+};
+const skvFixedRuleRender=renderRules;
+renderRules=function(){
+ skvFixedRuleRender();const select=$('ruleTask');if(!select)return;
+ const rule=state.taskRules.find(r=>r.id===editingRule);
+ select.options[1].textContent='Automatisk – velkomstmelding';
+ select.options[2].textContent='Automatisk – ankomstinformasjon';
+ const group=document.createElement('optgroup');group.label='Fast meldingsmal';
+ for(const m of state.messageTemplates){group.append(new Option(m.name,'fixed:'+m.id));}
+ select.append(group);if(rule?.task?.startsWith('fixed:'))select.value=rule.task;
+};
+
 render();
 // Restore the last main tab after a refresh; sessionStorage contains UI state only.
 try { const previousTab=window.sessionStorage.getItem('skv138-test-active-tab'); if(['bookinger','kalender','adgang','oppgaver','lager','mer'].includes(previousTab)) show(previousTab); } catch {}
