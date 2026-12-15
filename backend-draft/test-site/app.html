@@ -490,7 +490,7 @@ const oldRenderSettingsV8=renderSettings;
 renderSettings=function(){oldRenderSettingsV8();renderMessages()};
 function renderMessages(){const list=$('messageTemplates');if(!list)return;list.innerHTML=state.messageTemplates.map(m=>`<div class="message-row"><div><strong>${esc(m.name)}</strong><div class="sub">${esc(skvSelectedPlatforms(m).join(', '))}</div></div><div class="message-actions"><button onclick="editMessage('${m.id}')">Rediger</button><button onclick="copyMessage('${m.id}')">Kopier</button><button onclick="deleteMessage('${m.id}')">Slett</button></div></div>`).join('')+'<button class="primary" onclick="editMessage(null)">+ Ny meldingsmal</button>';const editor=$('messageEditor');if(editingMessage===null){editor.innerHTML='';return}let m=state.messageTemplates.find(x=>x.id===editingMessage)||{name:'',platform:'Finn.no',task:'none',body:''};editor.innerHTML=`<div class="message-editor"><h3>${m.id?'Rediger mal':'Ny meldingsmal'}</h3><label>Navn<input id="msgName" value="${esc(m.name)}"></label><label>Plattform<select id="msgPlatform">${['Finn.no','Airbnb','Booking.com','Direkte'].map(p=>`<option ${p===m.platform?'selected':''}>${p}</option>`).join('')}</select></label><label>Brukes ved<select id="msgTask"><option value="none" ${m.task==='none'?'selected':''}>Manuelt</option><option value="welcome" ${m.task==='welcome'?'selected':''}>Velkomstmelding</option><option value="arrival" ${m.task==='arrival'?'selected':''}>Ankomstinformasjon</option></select></label><label>Meldingstekst<textarea id="msgBody" rows="7">${esc(m.body)}</textarea></label><p class="hint">Plassholdere: {gjest}, {ankomst}, {avreise}, {innsjekk}, {utsjekk}, {gjester}. Ingen adgangskoder lagres automatisk.</p><div class="row wrap"><button class="primary" onclick="saveMessage()">Lagre mal</button><button onclick="editingMessage=null;renderMessages()">Avbryt</button></div></div>`}
 function editMessage(id){editingMessage=id||'new';renderMessages();$('messageEditor')?.scrollIntoView({behavior:'smooth',block:'nearest'})}
-function saveMessage(){if(!skvReadPlatforms('msgPlatform').length){alert('Velg minst én plattform.');return;}const name=$('msgName').value.trim(),body=$('msgBody').value;if(!name||!body.trim()){alert('Skriv navn og meldingstekst.');return}let m=state.messageTemplates.find(x=>x.id===editingMessage);if(!m){m={id:'m-'+Date.now()};state.messageTemplates.push(m)}Object.assign(m,{name,body,platform:$('msgPlatform').value,platforms:skvReadPlatforms('msgPlatform'),task:$('msgTask').value});editingMessage=null;save();renderMessages()}
+function saveMessage(){if(!skvReadPlatforms('msgPlatform').length){alert('Velg minst én plattform.');return;}const name=$('msgName').value.trim(),body=$('msgBody').value;if(!name||!body.trim()){alert('Skriv navn og meldingstekst.');return}let m=state.messageTemplates.find(x=>x.id===editingMessage);if(!m){m={id:'m-'+Date.now()};state.messageTemplates.push(m)}Object.assign(m,{name,body,platform:$('msgPlatform').value,platforms:skvReadPlatforms('msgPlatform'),task:$('msgTask').value,group:$('msgTask').value,conditions:Object.fromEntries(['stamp','linen','charger'].map(k=>[k,$('msgCondition-'+k)?.value||'any']))});editingMessage=null;save();renderMessages()}
 function deleteMessage(id){if(!confirm('Slette meldingsmalen?'))return;state.messageTemplates=state.messageTemplates.filter(m=>m.id!==id);if(editingMessage===id)editingMessage=null;save();renderMessages()}
 function fillMessage(m,b){return m.body.replace(/\{(gjest|ankomst|avreise|innsjekk|utsjekk|gjester)\}/g,(_,k)=>({gjest:b.name,ankomst:fmt(b.start),avreise:fmt(b.end),innsjekk:b.checkin,utsjekk:b.checkout,gjester:String(b.guests)}[k]||''))}
 async function copyTextV8(value){try{await navigator.clipboard.writeText(value);alert('Melding kopiert.')}catch(e){const el=document.createElement('textarea');el.value=value;document.body.appendChild(el);el.select();try{document.execCommand('copy');alert('Melding kopiert.')}catch(e){prompt('Kopier teksten:',value)}el.remove()}}
@@ -2268,37 +2268,47 @@ renderRules=function(){skvMultiRenderRules();skvPlatformChecks('rulePlatform',st
 const skvMultiRenderMessages=renderMessages;
 renderMessages=function(){skvMultiRenderMessages();skvPlatformChecks('msgPlatform',state.messageTemplates.find(m=>m.id===editingMessage));};
 
-function skvRankMessages(list){return [...list].sort((a,b)=>skvSelectedPlatforms(a).length-skvSelectedPlatforms(b).length);}
-function skvMessageChoice(list,label){
- const ranked=skvRankMessages(list);if(!ranked.length)return null;
- if(ranked.length===1)return ranked[0];
- const answer=prompt(label+' (Enter for anbefalt mal):\n'+ranked.map((m,i)=>(i+1)+'. '+m.name).join('\n'),'1');
- if(answer===null)return null;
- return ranked[Number(answer)-1]||null;
+function skvMessageConditions(m){
+ if(m.conditions)return m.conditions;
+ const mask=/^sales-([1-7])$/.exec(m.task||'');
+ return Object.fromEntries(['stamp','linen','charger'].map((k,i)=>[k,mask?(Number(mask[1])&(1<<i)?'no':'yes'):'any']));
+}
+function skvMessageGroup(m){return m.group||(m.task?.startsWith('sales-')?'welcome':m.task||'none');}
+function skvMessageMatches(m,b){return skvMatchesPlatform(m,b.platform)&&Object.entries(skvMessageConditions(m)).every(([k,v])=>v==='any'||(v==='yes'&&!!b[k])||(v==='no'&&!b[k]));}
+function skvRankMessages(list){const specificity=m=>Object.values(skvMessageConditions(m)).filter(v=>v!=='any').length;return [...list].sort((a,b)=>specificity(b)-specificity(a)||skvSelectedPlatforms(a).length-skvSelectedPlatforms(b).length);}
+function skvChooseMessage(b,group,fixed){
+ const eligible=state.messageTemplates.filter(m=>skvMatchesPlatform(m,b.platform));
+ const matches=skvRankMessages(eligible.filter(m=>skvMessageGroup(m)===group&&skvMessageMatches(m,b)));
+ const dialog=document.createElement('dialog');dialog.style.cssText='max-width:min(90vw,520px);width:100%;padding:18px;border-radius:12px;color:inherit;background:var(--card,#fff)';
+ const title=document.createElement('h3');title.textContent='Velg melding';dialog.append(title);
+ const info=document.createElement('p');info.textContent=fixed?'Fast meldingsmal':matches.length?'Forslag basert på bookingens tilvalg. Kontroller før kopiering.':'Ingen automatisk treff. Velg mal manuelt.';dialog.append(info);
+ const select=document.createElement('select');select.append(new Option('Velg meldingsmal',''));
+ for(const m of [...matches,...eligible.filter(x=>!matches.includes(x))])select.append(new Option(m.name,m.id));
+ select.value=fixed||matches[0]?.id||'';dialog.append(select);
+ const preview=document.createElement('textarea');preview.rows=10;preview.readOnly=true;preview.style.width='100%';dialog.append(preview);
+ const copy=document.createElement('button');copy.textContent='Kopier melding';copy.className='primary';const cancel=document.createElement('button');cancel.textContent='Avbryt';dialog.append(copy,cancel);
+ const refresh=()=>{const m=eligible.find(x=>x.id===select.value);preview.value=m?fillMessage(m,b):'';copy.disabled=!m;};select.onchange=refresh;refresh();
+ copy.onclick=()=>{copyTextV8(preview.value);dialog.close();};cancel.onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();
 }
 openMessageForTask=function(id){
  const t=tasks().find(x=>x.id===id);if(!t)return;
  const rule=state.taskRules.find(r=>r.id===t.ruleId);
  const b=(t.platform==='Privat booking'?state.privateStays:state.bookings).find(x=>String(x.id)===String(t.bookingId));if(!b)return;
- const eligible=state.messageTemplates.filter(m=>skvMatchesPlatform(m,t.platform));
- const kind=rule?.task||t.task;
- if(!kind||kind==='none')return;
- if(kind.startsWith('fixed:')){
- const m=eligible.find(x=>x.id===kind.slice(6));if(!m){alert('Valgt meldingsmal er ikke tilgjengelig for plattformen.');return;}copyTextV8(fillMessage(m,b));return;
- }
- const m=skvMessageChoice(eligible.filter(x=>x.task===kind),'Velg meldingsmal');if(!m){if(!eligible.some(x=>x.task===kind))alert('Ingen passende meldingsmal.');return;}
- const mask=['stamp','linen','charger'].reduce((n,k,i)=>n+(b[k]?0:1<<i),0);
- const sales=kind==='welcome'&&mask?skvRankMessages(eligible.filter(x=>x.task==='sales-'+mask)):[];
- let extra=null;
- if(sales.length){extra=skvMessageChoice(sales,'Velg mersalgstekst');if(!extra)return;}
- copyTextV8([m,extra].filter(Boolean).map(x=>fillMessage(x,b).trim()).join('\n\n'));
+ const kind=rule?.task||t.task;if(!kind||kind==='none')return;
+ skvChooseMessage({...b,platform:t.platform},kind,kind.startsWith('fixed:')?kind.slice(6):null);
+};
+bookingMessages=function(b){const eligible=state.messageTemplates.filter(m=>skvMatchesPlatform(m,b.platform));return '<div class="booking-messages"><h3>Meldinger</h3>'+ (eligible.length?'<button onclick="skvChooseBookingMessage('+Number(b.id)+')">Velg melding</button>':'<p class="sub">Ingen meldingsmaler for denne plattformen.</p>')+'</div>';};
+function skvChooseBookingMessage(id){const b=state.bookings.find(x=>String(x.id)===String(id));if(b)skvChooseMessage(b,'welcome',null);}
+const skvConditionMessageRender=renderMessages;
+renderMessages=function(){skvConditionMessageRender();const anchor=$('msgTask');if(!anchor)return;const m=state.messageTemplates.find(x=>x.id===editingMessage)||{};const conditions=skvMessageConditions(m);anchor.replaceChildren(...[['none','Manuelt'],['welcome','Velkomstmelding'],['arrival','Ankomstinformasjon'],['other','Annet']].map(([v,l])=>new Option(l,v)));anchor.value=skvMessageGroup(m);
+ const host=document.createElement('div');for(const [k,l] of [['stamp','Stamp'],['linen','Sengetøy'],['charger','Elbillading']]){const label=document.createElement('label');label.textContent=l;const select=document.createElement('select');select.id='msgCondition-'+k;for(const [v,t] of [['any','Uavhengig'],['yes','Bestilt'],['no','Ikke bestilt']])select.append(new Option(t,v));select.value=conditions[k]||'any';label.append(select);host.append(label);}anchor.closest('label').after(host);
 };
 const skvFixedRuleRender=renderRules;
 renderRules=function(){
  skvFixedRuleRender();const select=$('ruleTask');if(!select)return;
  const rule=state.taskRules.find(r=>r.id===editingRule);
  select.options[1].textContent='Automatisk – velkomstmelding';
- select.options[2].textContent='Automatisk – ankomstinformasjon';
+ select.options[2].textContent='Automatisk – ankomstinformasjon';select.append(new Option('Automatisk – annet','other'));if(rule?.task==='other')select.value='other';
  const group=document.createElement('optgroup');group.label='Fast meldingsmal';
  for(const m of state.messageTemplates){group.append(new Option(m.name,'fixed:'+m.id));}
  select.append(group);if(rule?.task?.startsWith('fixed:'))select.value=rule.task;
