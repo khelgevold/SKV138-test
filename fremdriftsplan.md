@@ -14,3 +14,7 @@ Kun PROD, release/skv138-prod, skv138.helgevold.no, Neon, Netlify, Better Auth. 
 
 ## Neste konkrete handling
 Les dokumenter og faktisk PROD-kode for dørlås, sjekk om senere release finnes og avklar kun reelt manglende Homey-steg. Deretter ferdigstill adgang før felles pushregister. Ikke kjør tidligere migreringer om igjen uten behov. Planen er foreslått rekkefølge, ikke godkjenning av deploy. Ingen produksjonskode endret ved overlevering.
+
+
+## Oppdatering 15.12.2026 – booking, økonomi og push
+Prep-gren `prep/booking-messages-tax-ui`: flervalg av plattformer med bakoverkompatibel mapping, komplette meldingsmaler med tilvalgsbetingelser, manuell forhåndsvisning og valg ved tvetydighet. Eldre sales-masker tolkes foreløpig som velkomstgruppe; kontroller mot faktiske Finn-maler før bruk. Skatteestimat fordeles kronologisk per overnattingsdato og kanselleringsdato; skattemessig tidfesting må avklares, ikke bruk som fasit for skattemelding. Fire økonomibokser; faktisk utbetalingsavstemming uendret. Kompakt pushredigering og historikkoppdatering etter test; mottakskvittering fortsatt ikke bekreftet. Ingen forventet SQL-migrering. GitHub Actions #205 bestått på d164f386; funksjonstester med eksisterende data gjenstår. Ingen merge/deploy uten eksplisitt godkjenning. Deretter gjenopptas Homey-heartbeat, kalenderkontroll, varme og elbillader.

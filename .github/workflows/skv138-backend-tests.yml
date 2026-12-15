@@ -1,7 +1,7 @@
 name: SKV138 backend draft tests
 on:
   push:
-    branches: [feature/neon-test-integration]
+    branches: [feature/neon-test-integration, 'prep/**']
     paths:
       - "backend-draft/**"
       - "package.json"
@@ -18,6 +18,8 @@ jobs:
         with:
           node-version: "22"
       - run: node --test backend-draft/*.test.mjs
+      - name: Check inline app JavaScript syntax
+        run: node --input-type=module -e "import {readFileSync} from 'node:fs'; import {Script} from 'node:vm'; const html=readFileSync('backend-draft/test-site/app.html','utf8'); for(const m of html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)) new Script(m[1]);"
       - name: Install draft dependencies
         run: npm install --no-audit --no-fund
       - name: Validate browser bundle

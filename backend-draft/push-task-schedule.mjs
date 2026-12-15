@@ -1,3 +1,4 @@
+import { matchesPlatform } from './platform-selection.mjs';
 // Pure task-due evaluator for a future scheduled push sender.
 // Booking times are cabin-local (Europe/Oslo), not server-local.
 function localMillis(day,time,offsetHours){
@@ -32,7 +33,7 @@ export function pendingPushTasks(state,now=Date.now(),windowMinutes=15){
   for(const stay of stays){
     for(const rule of state.taskRules){
       if(!rule.active||rule.pushEnabled!==true)continue;
-      if(rule.platform!=='Alle inkl. privat'&&(stay.kind==='private'?rule.platform!=='Privat booking':!(rule.platform==='Alle plattformer'||rule.platform===stay.platform)))continue;
+      if(!matchesPlatform(rule,stay.kind==='private'?'Privat booking':stay.platform))continue;
       const id=String(stay.id)+'-'+rule.id;
       if(complete(state,stay,rule,id))continue;
       if(rule.condition&&rule.condition!=='always'&&!stay[rule.condition])continue;
