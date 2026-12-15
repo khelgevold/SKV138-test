@@ -1507,7 +1507,7 @@ renderBookings=function(){
  if(!open||!b)return;
  const a=bookingAmounts(b);
  const summary=[...open.querySelectorAll('p')].find(p=>p.textContent.includes('Brutto:')&&p.textContent.includes('Netto:'));
- if(summary){summary.outerHTML='<div class="v1617-money"><div><small>Brutto</small><strong>'+money(a.gross)+'</strong></div><div><small>Gebyr</small><strong>'+money(a.fee)+'</strong></div><div><small>Netto</small><strong>'+money(a.net)+'</strong></div></div>'}
+ if(summary){const tax=skvBookingTax(b.id);summary.outerHTML='<div class="v1617-money" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><small>Brutto</small><strong>'+money(a.gross)+'</strong></div><div><small>Gebyr</small><strong>'+money(a.fee)+'</strong></div><div><small>Estimert skatt</small><strong>'+money(tax)+'</strong></div><div><small>Netto etter skatt</small><strong>'+money(a.net-tax)+'</strong></div></div>'}
  const pay=open.querySelector('.v15-pay');
  if(pay){
   const paid=b.paid&&b.paidDate&&Number.isFinite(Number(b.paidAmount));
@@ -2186,6 +2186,19 @@ bookingForm=function(b){
 
 /* Finance-only overview: actual payouts, confirmed unpaid income and annual forecast. */
 function skvAnnualTax(gross,taxYear=year){const allowance=Number(taxYear)<=2024?10000:15000;return Math.max(0,Number(gross)-allowance)*0.85*0.22;}
+function skvBookingTax(id){
+ const entries=[];
+ for(const b of state.bookings){
+  const gross=Number(bookingAmounts(b).gross);if(!Number.isFinite(gross)||gross<=0)continue;
+  if(b.cancelled){entries.push({id:b.id,day:b.cancelDate||b.start,gross});continue;}
+  const count=nights(b);if(count<=0)continue;
+  for(let i=0;i<count;i++)entries.push({id:b.id,day:shift(b.start,i),gross:gross/count});
+ }
+ entries.sort((a,b)=>a.day.localeCompare(b.day)||String(a.id).localeCompare(String(b.id)));
+ const totals=new Map();let tax=0;
+ for(const e of entries){const y=Number(e.day.slice(0,4)),before=totals.get(y)||0,after=before+e.gross;totals.set(y,after);if(String(e.id)===String(id))tax+=skvAnnualTax(after,y)-skvAnnualTax(before,y);}
+ return tax;
+}
 function skvFinanceMetrics(gross,fees,tax){return [['Bruttoinntekt',gross],['Plattformgebyrer',fees],['Estimert skatt',tax],['Netto etter skatt',gross-fees-tax]].map(([label,value])=>'<div class="metric"><small>'+label+'</small><b>'+money(value)+'</b></div>').join('');}
 const skvFinanceOverviewBase=renderOverview;
 renderOverview=function(){
