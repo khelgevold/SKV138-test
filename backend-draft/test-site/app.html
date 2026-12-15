@@ -2264,16 +2264,16 @@ addStock=function(){if(stockKind!=='Privat')return skvShoppingAddStockBase();con
 async function copyHomeyCalendar(){const url=window.parent.__SKV138_CALENDAR_URL__;const status=$('homeyCalendarStatus');if(!url){status.textContent='Kalenderadresse er ikke tilgjengelig for denne kontoen ennå.';return;}try{await navigator.clipboard.writeText(url);status.textContent='Kalenderadresse kopiert';}catch{status.textContent=url;}}
 
 
-const skvPlatformOptions=['Finn.no','Airbnb','Booking.com','Direkte','Privat booking'];
-function skvSelectedPlatforms(r){if(Array.isArray(r?.platforms))return skvPlatformOptions.filter(p=>r.platforms.includes(p));return r?.platform==='Alle inkl. privat'?[...skvPlatformOptions]:r?.platform==='Alle plattformer'?skvPlatformOptions.slice(0,4):skvPlatformOptions.filter(p=>p===r?.platform);}
+function skvPlatformOptions(){return ['Finn.no','Airbnb','Booking.com','Direkte','Privat booking'];}
+function skvSelectedPlatforms(r){if(Array.isArray(r?.platforms))return skvPlatformOptions().filter(p=>r.platforms.includes(p));return r?.platform==='Alle inkl. privat'?[...skvPlatformOptions()]:r?.platform==='Alle plattformer'?skvPlatformOptions().slice(0,4):skvPlatformOptions().filter(p=>p===r?.platform);}
 function skvMatchesPlatform(r,p){return skvSelectedPlatforms(r).includes(p);}
 function skvPlatformChecks(id,record){
  const select=$(id);if(!select)return;
  const chosen=skvSelectedPlatforms(record||{platform:'Alle plattformer'});
  const host=document.createElement('fieldset');host.id=id+'Checks';host.style.cssText='border:0;padding:0;margin:8px 0;min-width:0';
  const legend=document.createElement('legend');legend.textContent='Plattformer';host.append(legend);
- for(const p of skvPlatformOptions){const label=document.createElement('label');label.style.cssText='display:flex;align-items:center;gap:8px;margin:6px 0';const input=document.createElement('input');input.type='checkbox';input.value=p;input.checked=chosen.includes(p);input.style.width='auto';label.append(input,document.createTextNode(p));host.append(label);}
- select.closest('label').hidden=true;select.closest('label').after(host);
+ for(const p of skvPlatformOptions()){const label=document.createElement('label');label.style.cssText='display:flex;align-items:center;gap:8px;margin:6px 0';const input=document.createElement('input');input.type='checkbox';input.value=p;input.checked=chosen.includes(p);input.style.width='auto';label.append(input,document.createTextNode(p));host.append(label);}
+ select.closest('label').style.display='none';const actions=document.createElement('div');for(const [label,checked] of [['Velg alle',true],['Fjern alle',false]]){const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=()=>host.querySelectorAll('input').forEach(x=>x.checked=checked);actions.append(button);}host.append(actions);select.closest('label').after(host);
 }
 function skvReadPlatforms(id){return Array.from($(id+'Checks')?.querySelectorAll('input:checked')||[]).map(x=>x.value);}
 const skvMultiRenderRules=renderRules;
@@ -2297,7 +2297,7 @@ function skvChooseMessage(b,group,fixed){
  const info=document.createElement('p');info.textContent=fixed?'Fast meldingsmal':matches.length?'Forslag basert på bookingens tilvalg. Kontroller før kopiering.':'Ingen automatisk treff. Velg mal manuelt.';dialog.append(info);
  const select=document.createElement('select');select.append(new Option('Velg meldingsmal',''));
  for(const m of [...matches,...eligible.filter(x=>!matches.includes(x))])select.append(new Option(m.name,m.id));
- select.value=fixed||matches[0]?.id||'';dialog.append(select);
+ const ambiguous=matches.length>1&&Object.values(skvMessageConditions(matches[0])).filter(v=>v!=='any').length===Object.values(skvMessageConditions(matches[1])).filter(v=>v!=='any').length&&skvSelectedPlatforms(matches[0]).length===skvSelectedPlatforms(matches[1]).length;if(ambiguous&&!fixed)info.textContent='Flere like gode treff. Velg mal manuelt.';select.value=fixed||(!ambiguous?matches[0]?.id:'')||'';dialog.append(select);
  const preview=document.createElement('textarea');preview.rows=10;preview.readOnly=true;preview.style.width='100%';dialog.append(preview);
  const copy=document.createElement('button');copy.textContent='Kopier melding';copy.className='primary';const cancel=document.createElement('button');cancel.textContent='Avbryt';dialog.append(copy,cancel);
  const refresh=()=>{const m=eligible.find(x=>x.id===select.value);preview.value=m?fillMessage(m,b):'';copy.disabled=!m;};select.onchange=refresh;refresh();
