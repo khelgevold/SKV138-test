@@ -1185,14 +1185,14 @@ bookingForm=function(b){
 let v16StatsMode='net';
 function v16SetStatsMode(mode){v16StatsMode=mode==='gross'?'gross':'net';renderStatistics()}
 function totalYearStats(years,netMode){
- const rows=(years.length?years:[new Date().getFullYear()]).map(v10YearStats);
+ const rows=(years.length?years:[new Date().getFullYear()]).map(y=>({...v10YearStats(y),taxYear:y}));
  const total={months:Array(12).fill(0),platforms:Object.create(null),tax:0};
  for(const key of ['gross','fees','net','bookedNights','guestNights','cancelled','privateNights','availableDays','totalDays']){
   total[key]=rows.reduce((sum,row)=>sum+row[key],0);
  }
  total.bookings=state.bookings.filter(b=>!b.cancelled&&b.start&&b.end&&b.start<b.end).length;
  for(const row of rows){
-  const tax=v16EstimatedTax(row.gross);
+  const tax=v16EstimatedTax(row.gross,row.taxYear);
   total.tax+=tax;
   const ratio=netMode?(row.gross>0?(row.net-tax)/row.gross:0):1;
   row.months.forEach((amount,i)=>{total.months[i]+=amount*ratio;});
@@ -1210,13 +1210,13 @@ function totalYearStats(years,netMode){
 function statsShare(value,total){
  return total>0?(100*value/total).toLocaleString('nb-NO',{maximumFractionDigits:1})+' %':'–';
 }
-function v16EstimatedTax(gross){return skvAnnualTax(gross,year)}
+function v16EstimatedTax(gross,taxYear){return skvAnnualTax(gross,taxYear)}
 renderStatistics=function(){
  const metrics=$('statsMetrics');if(!metrics)return;
  const isTotal=statsYear==='Total',netMode=v16StatsMode==='net';
  const current=isTotal?totalYearStats(statsYears(),netMode):v10YearStats(statsYear);
  const previous=isTotal?null:v10YearStats(statsYear-1);
- const tax=isTotal?current.tax:v16EstimatedTax(current.gross),prevTax=previous?v16EstimatedTax(previous.gross):0;
+ const tax=isTotal?current.tax:v16EstimatedTax(current.gross,statsYear),prevTax=previous?v16EstimatedTax(previous.gross,statsYear-1):0;
  const afterTax=current.net-tax,prevAfterTax=(previous?.net||0)-prevTax;
  const compare=$('statsCompare').closest('.card');
  compare.hidden=isTotal;
