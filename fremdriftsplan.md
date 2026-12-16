@@ -22,3 +22,13 @@ Prep-gren `prep/booking-messages-tax-ui`: flervalg av plattformer med bakoverkom
 
 ### Godkjenning 15.12.2026 – PR 26
 Merget 2e17df55864fc0f7d1590e6424ca30919f794378; Netlify Published bekreftet av bruker. Alle seks praktiske funksjonstester godkjent: økonomibokser, oppgaveregler, meldingsmaler, automatisk meldingsvalg, Booking.com-meldinger, pushadministrasjon. Første automatiske Finn-valg feilet, fungerte ved ny åpning; årsak ikke bekreftet. Push-mottakskvittering ikke særskilt bekreftet. Foreslått senere UI-endring: Brukes ved → Meldingsgruppe. Skattemessig tidfesting fortsatt uavklart. Neste hovedløp: uavhengig Homey-overvåking, kalender, varme og elbillader. Ingen SQL utført for PR 26.
+
+
+## 16.12.2026 – Mindre release PR #27
+- Merget til PROD: `2657fdc4091b0b7d0a926fe8c2616fde4c3fc319`. Netlify Published bekreftet av bruker.
+- Utsjekkede ubetalte utleiebookinger beholdes under aktuelle bookinger, med egen gruppe; bekreftet inntekt inkluderer ubetalte avsluttede opphold. Avbestillingsregler og årsfordeling beholdt.
+- Meldingsdialog: avstander, scrollbar og Meldingsgruppe.
+- Automatiske tester #207: success. Ingen SQL.
+- Praktisk test 3 (meldingsdialog, fem punkter) og test 4 (meldingsmaler, tre punkter) godkjent av bruker.
+- Test 1 (utbetalingskø) og test 2 (økonomi før/etter registrert utbetaling) utsatt til reell utsjekket ubetalt booking foreligger. Ikke endelig funksjonsgodkjent. Ingen kunstige PROD-bookinger.
+- Hovedprosjekt kan fortsette med uavhengig Homey-overvåking. Årsfordeling ved utbetaling over årsskifte og skattemessig tidfesting er ikke endret eller avklart i denne releasen.
