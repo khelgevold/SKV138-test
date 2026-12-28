@@ -4,7 +4,7 @@ Basert på PROD 0a09be9. Kun klargjort, ikke publisert eller brukergodkjent. Nes
 
 Bruker har avklart at bookingdato styrer prisen. Første periode fra 01.02.2026 med stamp 1 000, sengetøy 150 per pakke og elbillading 250 kr. Manglende bookingdato gir merket estimat etter ankomstdato. Ingen pris før første periode uten registrert pris. Tidligere lagrede priser (inkludert eventuell gammel automatisk utfylling) og manuelle pakker beholdes. Ny sentral historikk i settings.addonPeriods. Tomt pakkefelt følger gjester. Bookingkort og statistikk bruker felles beregning, ankomstår, adskilt fra økonomi. Ingen SQL-endring.
 
-8/8 målrettede Node-tester og simulert skjemakontroll OK. Visuell og innlogget kontroll gjenstår. Sjekk innstillinger, pakker og beløp, estimat, statistikk Brutto/Netto. Eldre instrukser nedenfor om å avklare datoer er utgått.
+9/9 målrettede Node-tester og simulert skjemakontroll OK. Visuell og innlogget kontroll gjenstår. Sjekk innstillinger, pakker og beløp, estimat, statistikk Brutto/Netto. Eldre instrukser nedenfor om å avklare datoer er utgått.
 
 ---
 

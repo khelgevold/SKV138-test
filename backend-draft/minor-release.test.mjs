@@ -111,3 +111,22 @@ test('first period starts February 2026, only missing booking dates use arrival 
  assert.equal(s.total,1400);
  assert.equal(h.quote({...b,start:'2026-01-31'},{}).missing,3);
 });
+test('card and both statistics modes identify estimates and unresolved rates',()=>{
+ const html=readFileSync(new URL('./test-site/app.html',import.meta.url),'utf8');
+ const b=booking('2027-01-03','2027-01-06',{linen:true,guests:3});
+ const host={};
+ const ctx=vm.createContext({state:{bookings:[b],settings:{}},skvMinor:h,$:()=>host,statsYear:2027,
+   skvAddonLabels:()=>({linen:'Sengetøy'}),money:n=>n+' kr',statsShare:(n,d)=>100*n/d+' %'});
+ vm.runInContext(html.slice(html.indexOf('function skvAddonCard'),html.indexOf('function skvFillRates')),ctx);
+ assert.match(ctx.skvAddonCard(b),/450 kr.*Estimat/);
+ assert.equal(ctx.skvAddonCard({...b,cancelled:true}),'');
+ for(const mode of ['gross','net']){
+  ctx.v16StatsMode=mode;ctx.skvRenderAddonStats();
+  assert.match(host.innerHTML,/100 % · 3 pakker/);
+  assert.match(host.innerHTML,/Estimat etter ankomstdato · 450 kr/);
+  assert.match(host.innerHTML,/Beregnet tilleggsinntekt<\/strong><strong>450 kr/);
+ }
+ b.bookingDate='2026-01-31';
+ assert.match(ctx.skvAddonCard(b),/Uavklart.*mangler pris for bookingdato/);
+ ctx.skvRenderAddonStats();assert.match(host.innerHTML,/1 uten pris for bookingdato/);
+});
