@@ -1,3 +1,11 @@
+## 28.12.2026 – Tilleggsprodukter publisert i PROD
+
+Bruker godkjente publisering. Funksjonell commit a6d2dfeb5dfb8e42975a39ba22c399a554b9a10f, Netlify 6b3216e4f3d2796f4f5ef301 bekreftet publisert på https://skv138.helgevold.no. GitHub Actions 52252296810 success for 47c8dca med identisk Git-tre (enhetstester, syntaks, bygg og eksport). Ingen SQL eller manuell endring av reelle data. Bruker bedt om å stoppe builds.
+
+Neste steg er innlogget brukerkontroll av priser, automatiske pakker, bookingkort og Brutto/Netto. Ikke publiser på nytt. Booking.com og større prosjekt avventer. Les utviklingsregler.md og kravene i prep-notatet under, som nå er historikk.
+
+---
+
 ## 28.12.2026 – Tilleggsprodukter i prep/addons-20261228
 
 Basert på PROD 0a09be9. Kun klargjort, ikke publisert eller brukergodkjent. Neste steg er å kontrollere GitHub Actions, innhente eksplisitt godkjenning, åpne Netlify for én samlet deploy og teste innlogget. Følg utviklingsregler.md. Booking.com og større prosjekt avventer.
