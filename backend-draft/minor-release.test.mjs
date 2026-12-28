@@ -111,7 +111,7 @@ test('first period starts February 2026, only missing booking dates use arrival 
  assert.equal(s.total,1400);
  assert.equal(h.quote({...b,start:'2026-01-31'},{}).missing,3);
 });
-test('card and both statistics modes identify estimates and unresolved rates',()=>{
+test('card identifies estimates, statistics only flag unresolved rates',()=>{
  const html=readFileSync(new URL('./test-site/app.html',import.meta.url),'utf8');
  const b=booking('2027-01-03','2027-01-06',{linen:true,guests:3});
  const host={};
@@ -123,10 +123,48 @@ test('card and both statistics modes identify estimates and unresolved rates',()
  for(const mode of ['gross','net']){
   ctx.v16StatsMode=mode;ctx.skvRenderAddonStats();
   assert.match(host.innerHTML,/100 % · 3 pakker/);
-  assert.match(host.innerHTML,/Estimat etter ankomstdato · 450 kr/);
+  assert.doesNotMatch(host.innerHTML,/Estimat etter ankomstdato|bookinger etter ankomstår|Tidligere registrert pris/);
   assert.match(host.innerHTML,/Beregnet tilleggsinntekt<\/strong><strong>450 kr/);
  }
  b.bookingDate='2026-01-31';
  assert.match(ctx.skvAddonCard(b),/Uavklart.*mangler pris for bookingdato/);
  ctx.skvRenderAddonStats();assert.match(host.innerHTML,/1 uten pris for bookingdato/);
+});
+test('product shares start independently across arrival years, including same-day orders',()=>{
+ const stay=(day,more={},year=2026)=>booking(year+'-12-20',year+'-12-24',{bookingDate:day,...more});
+ const rows=[
+  stay('2026-02-01',{cancelled:true,stamp:true}),
+  stay('2026-02-02',{private:true,linen:true}),
+  stay('2026-03-01'), stay('2026-04-01',{stamp:true}),stay('2026-04-01'),
+  stay('2026-05-01',{linen:true,guests:2}),stay('2026-06-01',{stamp:true}),
+  stay('2026-03-20',{},2027),stay('2026-04-10',{},2027),
+  stay('',{charger:true},2027)
+ ].reverse();
+ const stats=y=>h.statistics(rows,y,{}).products;
+ const bases=y=>['stamp','linen','charger'].map(k=>stats(y)[k].eligible);
+ assert.deepEqual(bases(2026),[4,2,0]);
+ assert.deepEqual(bases(2027),[2,1,1]);
+ assert.deepEqual(bases('Total'),[6,3,1]);
+ assert.equal(stats('Total').stamp.bookings,2);
+ assert.equal(stats(2027).stamp.bookings,0);
+ assert.equal(stats('Total').linen.packages,2);
+});
+test('saving a dated price preserves previous and later periods and registered rates',()=>{
+ const html=readFileSync(new URL('./test-site/app.html',import.meta.url),'utf8');
+ const state={settings:{}};
+ let day='2027-06-01',amount=1300;
+ const ctx=vm.createContext({state,skvMinor:h,fmt:String,confirm:()=>true,save(){},renderSettings(){},renderBookings(){},renderStatistics(){},
+  $:id=>({checkValidity:()=>true,value:id==='skvRateDay'?day:String(id.endsWith('stamp')?amount:150)})});
+ const start=html.indexOf('function skvSaveAddonPrices');
+ vm.runInContext(html.slice(start,html.indexOf("show('bookinger');",start)),ctx);
+ ctx.skvSaveAddonPrices();
+ day='2027-01-01';amount=1100;ctx.skvSaveAddonPrices();
+ const rate=bookingDate=>h.quote({bookingDate,stamp:true},state.settings).total;
+ assert.equal(rate('2026-12-31'),1000);
+ assert.equal(rate(day),1100);
+ amount=1200;ctx.skvSaveAddonPrices();
+ assert.equal(rate(day),1200);
+ assert.equal(rate('2027-06-01'),1300);
+ assert.equal(state.settings.addonPeriods.length,3);
+ assert.equal(h.quote({bookingDate:day,stamp:true,addonDetails:{stampPrice:900}},state.settings).total,900);
 });

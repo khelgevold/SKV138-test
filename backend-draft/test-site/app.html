@@ -363,6 +363,9 @@ html{-webkit-text-size-adjust:100%;scroll-padding-top:24px}body{font-size:15px;l
 .skv-card-payout{margin-top:12px;width:100%}
 .skv-check-divider{border:0;border-top:1px solid var(--line);margin:16px 0}
 .skv-check-done span{text-decoration:line-through;opacity:.75}
+#innstillinger #skvAddonSettings summary{font-size:16px;font-weight:700}
+#innstillinger #skvAddonSettings #skvRateDay{display:block;box-sizing:border-box;width:12rem;max-width:100%;min-width:0;height:44px;min-height:0;padding:6px 10px;font-size:16px;line-height:normal;-webkit-appearance:none;appearance:none}
+#skvRateDay::-webkit-date-and-time-value{text-align:left;margin:0}
 .skv-addon-fields{margin:0 0 10px 26px}
 .skv-addon-fields[hidden]{display:none!important}
 </style></head><body><header><div><h1>⌂ SKV138</h1></div></header><div id="v151StorageWarning" hidden role="status" style="max-width:760px;margin:12px auto 0;padding:12px 16px;border:1px solid #d7a557;border-radius:12px;background:#fff4dc;color:#513800;font-size:13px">⚠️ Denne filvisningen tillater ikke varig lagring. Appen kan testes, men endringer forsvinner når filen lukkes. Åpne appen i en vanlig nettleser med lagring for å beholde data.</div><main>
@@ -2413,14 +2416,13 @@ function skvAddonCard(b){
 function skvRenderAddonStats(){
  const host=$('skvAddonStats');if(!host)return;
  const result=skvMinor.statistics(state.bookings,statsYear,state.settings);
- host.innerHTML='<p class="sub">'+result.bookings+' bookinger etter ankomstår, inkludert kommende. Kansellerte og private opphold er utelatt.</p>'+
-  skvMinor.keys.map(key=>{
+ host.innerHTML=skvMinor.keys.map(key=>{
    const r=result.products[key];
-   const notes=[r.unknownPackages&&r.unknownPackages+' uten pakkeantall',r.estimates&&'Estimat etter ankomstdato · '+money(r.estimated),r.missingArrivalRate&&r.missingArrivalRate+' uten pris for ankomstdato',r.missingRate&&r.missingRate+' uten pris for bookingdato'].filter(Boolean);
-   return '<div class="stats-row"><div><strong>'+skvAddonLabels()[key]+'</strong><div class="sub">'+r.bookings+' bookinger · '+statsShare(r.bookings,result.bookings)+(key==='linen'?' · '+r.packages+' pakker':'')+'</div>'+
+   const notes=[r.unknownPackages&&r.unknownPackages+' uten pakkeantall',r.missingArrivalRate&&r.missingArrivalRate+' uten pris for ankomstdato',r.missingRate&&r.missingRate+' uten pris for bookingdato'].filter(Boolean);
+   return '<div class="stats-row"><div><strong>'+skvAddonLabels()[key]+'</strong><div class="sub">'+r.bookings+' bookinger · '+statsShare(r.bookings,r.eligible)+(key==='linen'?' · '+r.packages+' pakker':'')+'</div>'+
     (notes.length?'<div class="sub">'+notes.join(' · ')+'</div>':'')+'</div><strong>'+(r.missing && r.missing===r.bookings?'Uavklart':money(r.total)+(r.missing?' (delsum)':''))+'</strong></div>';
   }).join('')+'<div class="stats-row"><strong>Beregnet tilleggsinntekt</strong><strong>'+money(result.total)+'</strong></div>'+
-  '<p class="hint">'+(result.missing?result.missing+' uavklarte tillegg er utelatt fra beløpene. ':'')+'Tidligere registrert pris beholdes. Ved manglende bookingdato brukes ankomstdato som estimat. Beløpene viser ikke bekreftet betaling og holdes utenfor leieinntekt og skatt.</p>';
+  (result.missing?'<p class="hint">'+result.missing+' uavklarte tillegg er utelatt fra beløpene.</p>':'');
 }
 function skvFillRates(){
  const day=$('skvRateDay').value;
