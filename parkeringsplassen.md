@@ -1,3 +1,12 @@
+## Gjeldende parkeringsstatus – 28.12.2026
+
+- Booking.com-prisplan 2027: gjenopptas senere i uken etter brukerens ønske. Se `SKV138-prisplan-2027.md` med siste FINN/Airbnb-oppsett og tidligere Booking.com-utkast.
+- Lesing av plattformpriser og prisavvik: senere, ikke del av neste release. Undersøk autorisert integrasjon før bygging; skjermbilder kan brukes som manuelt grunnlag.
+- Større Homey-/sikkerhetsprosjekt, dørlås-pilot og gjesteportal fortsatt parkert som tidligere.
+- Sentral prisstyring av tilleggsprodukter, sengetøypakker, bookingkort og samlet tilleggsinntekt er flyttet til aktiv neste release, se project.md. Dette er ikke utleieprisplanen.
+
+---
+
 ## 28.12.2026 – utsatt
 
 - Booking.com-prisplan 2027: gjenopptas senere i uken (FINN/Airbnb behandlet separat).

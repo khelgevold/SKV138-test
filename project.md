@@ -1,3 +1,26 @@
+## Gjeldende status – siste release publisert og brukertestet
+
+**28.12.2026 – PROD-release `bb0a03d9690cd1acc72808f7e73a0db9c8762a34`**, publisert i Netlify deploy `6b31a8c819f67487df193613`. Repo `khelgevold/SKV138-test`, gren `release/skv138-prod`, https://skv138.helgevold.no. GitHub Actions 52192324909 success; 98/98 automatiske tester. Ingen SQL-endring. Én produksjonsdeploy; brukeren ble bedt om å stoppe Netlify-builds etter publisering (ikke særskilt bekreftet).
+
+### Funksjonell godkjenning fra bruker
+- Test 1: alle fem kontrollpunkter OK – Bookinger som startside, aktive først, utsjekkede ubetalte deretter, feilaktige kalendervarsler borte, direkte utbetalingsknapp.
+- Test 2: bruker bekrefter «Registrer utbetaling fungerer». Ikke gjenta tidligere avventende utbetalingstest. Ingen nye avvik rapportert.
+- Test 3: skjermbilder bekrefter produktstatistikk, prisinnstillinger og bookingfelter; bruker ønsker forenkling av prisgrunnlag og pakkeantall (neste release). Ikke hevde at ønsket ny løsning allerede er implementert eller at alle fem delkontroller ble særskilt bekreftet.
+- Test 4: sjekklister med flytting, gjennomstreking og angre fungerer, godkjent.
+- Ingen øvrige feil rapportert. Oppretthold godkjent funksjonalitet.
+
+### Neste release – avtalt, ikke implementert
+1. Sentral prisstyring for tilleggsprodukter under Innstillinger. Utgangspunkt registrert i brukerens skjermbilde: Stamp 1 000 kr per opphold; Sengetøy 150 kr per pakke; Elbillading 250 kr per opphold. Prisversjon med virkningsdato; endringer skal oppdatere prisgrunnlaget fra den aktuelle virkningsdatoen, ikke retroaktivt endre historiske priser. Anbefalt ankomstdato som felles skjæringsdato (ikke særskilt godkjent); avklar startdato for første historiske prisperiode og eventuelle eldre avvik hvis prisene ikke alltid har vært like. Bruk ikke gjetninger om faktisk betalte beløp.
+2. Fjern ordinære redigerbare produktprisfelt per booking. Bruk sentral prishistorikk; bevar eventuelle eksisterende eksplisitte registrerte priser/data og håndter migrering bakoverkompatibelt, uten overskriving eller tap. Ingen dobbeltregistrering. Fremtidig beregning er ikke bekreftet betaling, behold korrekt merking.
+3. Sengetøy: når valgt, default lik antall gjester (også eksisterende bookinger uten pakkeantall). Manuell overstyring av pakkeantall skal være mulig; behold eksplisitt registrert antall. Ikke endre avhukinger, gjesteantall eller automatisering. Bruker ønsker minst mulig vedlikehold.
+4. Vis automatisk beregnet tilleggsbeløp på bookingkortet (uten redigerbare prisfelt). Statistikk viser antall og prosent per produkt, totalt antall sengetøypakker, sum per produkt og samlet tilleggsinntekt. Inkluder kommende i samme år som ankomst, utelat kansellerte og private, samme tall på Brutto og Netto. Ikke legg til sideinntekter i leieinntekt, utbetaling, skatteberegning eller eksisterende økonomitotaler. Uavklart prisgrunnlag merkes presist.
+5. Test historiske/kommende bookinger, endring av sentral pris med virkningsdato, pakkeantall/overstyring, brukergrensesnitt, Brutto/Netto, og at økonomi og andre bookingfunksjoner er uendret. Bruk prep-gren fra faktisk nyeste PROD-head, syntetiske data og én samlet release etter eksplisitt godkjenning. Ikke åpne Netlify eller deploy før brukeren godkjenner.
+
+### Prisplan og større arbeid
+Se `SKV138-prisplan-2027.md` for siste skjermbildebaserte FINN/Airbnb-priser, gebyrer og eldre anbefalingsgrunnlag. Booking.com-prisplan er parkert til senere denne uken og ikke endelig vedtatt/innlagt. Ikke bland denne prisplanen for utleie med sentral prisstyring av tilleggsprodukter. Større Homey-/sikkerhetsarbeid, gjesteportal og automatisk prisavviksanalyse fortsatt parkert; se fremdriftsplan.md og parkeringsplassen.md. 
+
+---
+
 ## 28.12.2026 – små forbedringer i Bookinger, Statistikk og sjekklister (PREP)
 
 Avtalt samlet release, basert på PROD `8bd6a8aa`. Prep-gren `prep/booking-addons-checklists-20261228`. Ingen merge, PROD-deploy, SQL eller endring av reelle bookinger i denne fasen.
