@@ -26,29 +26,61 @@
     const done = new Set(checked);
     return [items.filter(item => !done.has(item.id)), items.filter(item => done.has(item.id))];
   }
-  function statistics(bookings, year, settings, now) {
-    // Count each stay and its products once, in the arrival year (including in Total).
-    const eligible = bookings.filter(b => !b.cancelled && b.start && b.end && b.start < b.end &&
-      (year === 'Total' || Number(b.start.slice(0, 4)) === Number(year)));
-    const result = { bookings: eligible.length, products: {} };
+  function validDate(day) {
+    return typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) &&
+      Number.isFinite(Date.parse(day)) && new Date(day).toISOString().slice(0,10) === day;
+  }
+  function quantity(b) {
+    return packages(b.addonDetails?.linenPackages) ?? packages(Number(b.guests));
+  }
+  function periods(settings) {
+    return settings.addonPeriods ?? [{from:'2026-02-01',stamp:1000,linen:150,charger:250}];
+  }
+  function rates(settings, day) {
+    return validDate(day) ? periods(settings).filter(p=>p.from<=day).at(-1) : undefined;
+  }
+  function quote(b, settings) {
+    const fallback = !validDate(b.bookingDate);
+    const period = rates(settings,fallback ? b.start : b.bookingDate);
+    const items = {};
+    let total = 0, missing = 0;
     for (const key of keys) {
-      const row = { bookings: 0, packages: 0, unknownPackages: 0, recorded: 0, estimated: 0, unknownRevenue: 0 };
-      for (const b of eligible) {
-        if (!b[key]) continue;
+      if (!b[key] || b.cancelled) continue;
+      const qty = key === 'linen' ? quantity(b) : 1;
+      const saved = price(b.addonDetails?.[key+'Price']);
+      const unit = saved ?? price(period?.[key]);
+      const issue = unit !== null ? '' : fallback ? 'mangler pris for ankomstdato' : 'mangler pris for bookingdato';
+      const amount = unit === null || qty === null ? null : unit * qty;
+      items[key] = {qty, amount, issue, estimated:fallback && saved === null && amount !== null};
+      if (amount === null) missing++;
+      else total += amount;
+    }
+    return {items,total,missing};
+  }
+  function statistics(bookings, year, settings) {
+    // Private stays live in a separate collection. Attribute rentals to arrival year.
+    const products = {};
+    for (const key of keys) products[key] = {bookings:0,packages:0,unknownPackages:0,missing:0,estimated:0,estimates:0,missingArrivalRate:0,missingRate:0,total:0};
+    const result = {bookings:0,products,total:0,missing:0};
+    for (const b of bookings) {
+      if (b.cancelled || b.private || b.kind==='private' || !b.start || !b.end || b.start>=b.end ||
+          (year!=='Total' && Number(b.start.slice(0,4))!==Number(year))) continue;
+      result.bookings++;
+      const q = quote(b,settings);
+      result.total += q.total;
+      result.missing += q.missing;
+      for (const [key,item] of Object.entries(q.items)) {
+        const row = products[key];
         row.bookings++;
-        const qty = key === 'linen' ? packages(b.addonDetails?.linenPackages) : 1;
-        if (qty === null) row.unknownPackages++;
-        else row.packages += qty;
-        const saved = price(b.addonDetails?.[key + 'Price']);
-        const future = checkin(b, settings.checkin) > now;
-        const estimate = future ? price(settings.addonPrices?.[key]) : null;
-        if (qty === null || (saved === null && estimate === null)) row.unknownRevenue++;
-        else if (saved !== null) row.recorded += saved * qty;
-        else row.estimated += estimate * qty;
+        if (item.amount === null) row.missing++;
+        if (item.qty === null) row.unknownPackages++;
+        else row.packages += item.qty;
+        if (item.issue) row[validDate(b.bookingDate)?'missingRate':'missingArrivalRate']++;
+        if (item.estimated) { row.estimated += item.amount; row.estimates++; }
+        row.total += item.amount ?? 0;
       }
-      result.products[key] = row;
     }
     return result;
   }
-  globalThis.skvMinor = { keys, price, packages, group, order, calendarChanged, checklist, statistics };
+  globalThis.skvMinor = { keys, price, packages, group, order, calendarChanged, checklist, statistics, quantity, periods, rates, quote, validDate };
 })();

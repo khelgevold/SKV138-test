@@ -1171,6 +1171,7 @@ renderBookings=function(){
   <div class="row"><strong>${esc(b.name)}</strong><span class="platform platform-${platformClass(b.platform)}">${esc(b.platform)}</span></div>
   <p class="sub">${fmt(b.start)} ${esc(b.checkin)} – ${fmt(b.end)} ${esc(b.checkout)}</p>
   <div class="row"><span class="status ${b.cancelled?'cancelled':''}">${bookingStatus(b)}</span><strong>${money(bookingAmounts(b).net)}</strong></div>
+  ${skvAddonCard(b)}
   ${v16BookingPeriod==='upcoming'&&group({kind,b})===1?'<button type="button" class="primary skv-card-payout" onclick="event.stopPropagation();skvOpenPayout('+Number(b.id)+')" onkeydown="event.stopPropagation()">Registrer utbetaling</button>':''}
  </div>`:
  `<div class="card booking-card v16-booking-card" role="button" tabindex="0" onclick="v16OpenPrivate(${esc(JSON.stringify(String(b.id)))})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();v16OpenPrivate(${esc(JSON.stringify(String(b.id)))})}">
@@ -2069,7 +2070,7 @@ renderBookings=function(){
   if(b.stamp)details.push('♨️ Stamp');
   if(b.dog||b.dogs||b.pet||b.pets)details.push('🐕 Hund');
   if(b.charger)details.push('⚡ Elbillading');
-  if(b.linen)details.push('▤ Sengetøy/håndklær'+(skvMinor.packages(b.addonDetails?.linenPackages)?' · '+b.addonDetails.linenPackages+' pk':''));
+  if(b.linen)details.push('▤ Sengetøy/håndklær'+(skvMinor.quantity(b)?' · '+skvMinor.quantity(b)+' pk':''));
   if(!details.length)return;
   const meta=document.createElement('div');meta.className='skv-next-booking-meta';
   details.forEach(value=>{const chip=document.createElement('span');chip.className='tag';chip.textContent=value;meta.appendChild(chip)});
@@ -2376,64 +2377,55 @@ function skvOpenPayout(id){
 }
 function skvAddonLabels(){return {stamp:'Stamp',linen:'Sengetøy',charger:'Elbillading'};}
 function skvReadAddonDetails(b){
- if(!$('skvAddon-stamp'))return b?.addonDetails||{};
- const details={};
- for(const key of skvMinor.keys){
-  const checkbox=$({stamp:'bt',linen:'bl',charger:'bc'}[key]);
-  if(!checkbox?.checked)continue;
-  const input=$('skvAddon-'+key),raw=input.value.trim();
-  const price=raw===''?null:skvMinor.price(Number(raw));
-  if(raw!==''&&price===null){alert('Oppgi en gyldig pris for '+skvAddonLabels()[key]+'.');return false;}
-  if(price!==null)details[key+'Price']=price;
-  if(key==='linen'){
-   const count=$('skvAddon-packages').value.trim(),qty=count===''?null:skvMinor.packages(Number(count));
-   if(count!==''&&qty===null){alert('Antall sengetøypakker må være et positivt heltall.');return false;}
-   if(qty!==null)details.linenPackages=qty;
-  }
+ const details={...b?.addonDetails},input=$('skvAddon-packages');
+ if(!input||!$('bl').checked)return details;
+ if(input.validity.badInput || (input.value!=='' && !skvMinor.packages(Number(input.value)))){
+  alert('Antall sengetøypakker må være et positivt heltall.');return false;
  }
+ if(input.value==='')delete details.linenPackages;
+ else details.linenPackages=Number(input.value);
  return details;
 }
 const skvAddonFormBase=bookingForm;
 bookingForm=function(b){
  skvAddonFormBase(b);
- const labels=skvAddonLabels(),controls=[];
- for(const key of skvMinor.keys){
-  const checkbox=$({stamp:'bt',linen:'bl',charger:'bc'}[key]);if(!checkbox)continue;
-  const group=document.createElement('div');group.className='skv-addon-fields';
-  const saved=skvMinor.price(b?.addonDetails?.[key+'Price']);
-  group.innerHTML=(key==='linen'?'<label>Antall pakker<input id="skvAddon-packages" type="number" min="1" step="1" placeholder="Ikke registrert"></label>':'')+
-   '<label>'+labels[key]+' – '+(key==='linen'?'pris per pakke':'pris per opphold')+' (kr)<input id="skvAddon-'+key+'" type="number" min="0" step="0.01" placeholder="Ikke registrert"></label>';
-  checkbox.closest('label').after(group);
-  const input=$('skvAddon-'+key);
-  if(saved!==null)input.value=saved;
-  if(key==='linen')$('skvAddon-packages').value=skvMinor.packages(b?.addonDetails?.linenPackages)??'';
-  let manual=saved!==null;
-  input.addEventListener('input',()=>{manual=true;});
-  const sync=()=>{
-   group.hidden=!checkbox.checked;
-   if(!manual){
-    const future=$('bs')?.value&&stamp($('bs').value,$('bci')?.value||state.settings.checkin).getTime()>Date.now();
-    input.value=checkbox.checked&&future?(skvMinor.price(state.settings.addonPrices?.[key])??''):'';
-   }
-  };
-  controls.push(sync);checkbox.addEventListener('change',sync);
- }
- for(const id of ['bs','bci'])$(id)?.addEventListener('change',()=>controls.forEach(sync=>sync()));
- controls.forEach(sync=>sync());
+ const checkbox=$('bl'),guests=$('bguests');
+ if(!checkbox||!guests)return;
+ const group=document.createElement('div');group.className='skv-addon-fields';
+ group.innerHTML='<label>Antall sengetøypakker<input id="skvAddon-packages" type="number" min="1" step="1"></label><small>La feltet stå tomt for å følge antall gjester.</small>';
+ checkbox.closest('label').after(group);
+ const input=$('skvAddon-packages');
+ input.value=skvMinor.packages(b?.addonDetails?.linenPackages)??'';
+ const sync=()=>{
+  group.hidden=!checkbox.checked;
+  input.disabled=!checkbox.checked;
+  input.placeholder='Automatisk · '+(skvMinor.packages(Number(guests.value))??'angi gjester');
+ };
+ checkbox.addEventListener('change',sync);guests.addEventListener('input',sync);sync();
 };
+function skvAddonCard(b){
+ const q=skvMinor.quote(b,state.settings),items=Object.values(q.items);
+ if(!items.length)return '';
+ const issues=new Set(items.flatMap(i=>[i.issue,i.qty===null?'mangler pakkeantall':'']).filter(Boolean));
+ const amount=q.missing===items.length?'Uavklart':money(q.total)+(q.missing?' (delsum)':'');
+ return '<div class="sub">Beregnet tillegg · '+amount+(items.some(i=>i.estimated)?' · Estimat etter ankomstdato':'')+(issues.size?' · '+[...issues].join(', '):'')+'</div>';
+}
 function skvRenderAddonStats(){
  const host=$('skvAddonStats');if(!host)return;
- const result=skvMinor.statistics(state.bookings,statsYear,state.settings,Date.now());
- host.innerHTML='<p class="sub">'+result.bookings+' bookinger · etter ankomstår, inkludert kommende. Kansellerte og private opphold er utelatt.</p>'+
+ const result=skvMinor.statistics(state.bookings,statsYear,state.settings);
+ host.innerHTML='<p class="sub">'+result.bookings+' bookinger etter ankomstår, inkludert kommende. Kansellerte og private opphold er utelatt.</p>'+
   skvMinor.keys.map(key=>{
-   const r=result.products[key],percentage=statsShare(r.bookings,result.bookings);
-   const detail=key==='linen'?' · '+r.packages+' registrerte pakker'+(r.unknownPackages?' ('+r.unknownPackages+' bookinger uten pakkeantall)':''):'';
-   const amount=r.unknownRevenue===r.bookings&&r.bookings>0?'Ikke registrert':money(r.recorded+r.estimated);
-   return '<div class="stats-row"><div><strong>'+skvAddonLabels()[key]+'</strong><div class="sub">'+r.bookings+' bookinger · '+percentage+detail+'</div>'+
-    (r.estimated?'<div class="sub">Herav estimert: '+money(r.estimated)+'</div>':'')+
-    (r.unknownRevenue?'<div class="sub">'+r.unknownRevenue+' bookinger uten komplett prisgrunnlag</div>':'')+
-    '</div><strong>'+amount+'</strong></div>';
-  }).join('')+'<p class="hint">Beregnet separat fra leieinntekt og skatt. Registrerte priser beholdes for hver booking; standardpris kan estimere fremtidige tillegg.</p>';
+   const r=result.products[key];
+   const notes=[r.unknownPackages&&r.unknownPackages+' uten pakkeantall',r.estimates&&'Estimat etter ankomstdato · '+money(r.estimated),r.missingArrivalRate&&r.missingArrivalRate+' uten pris for ankomstdato',r.missingRate&&r.missingRate+' uten pris for bookingdato'].filter(Boolean);
+   return '<div class="stats-row"><div><strong>'+skvAddonLabels()[key]+'</strong><div class="sub">'+r.bookings+' bookinger · '+statsShare(r.bookings,result.bookings)+(key==='linen'?' · '+r.packages+' pakker':'')+'</div>'+
+    (notes.length?'<div class="sub">'+notes.join(' · ')+'</div>':'')+'</div><strong>'+(r.missing && r.missing===r.bookings?'Uavklart':money(r.total)+(r.missing?' (delsum)':''))+'</strong></div>';
+  }).join('')+'<div class="stats-row"><strong>Beregnet tilleggsinntekt</strong><strong>'+money(result.total)+'</strong></div>'+
+  '<p class="hint">'+(result.missing?result.missing+' uavklarte tillegg er utelatt fra beløpene. ':'')+'Tidligere registrert pris beholdes. Ved manglende bookingdato brukes ankomstdato som estimat. Beløpene viser ikke bekreftet betaling og holdes utenfor leieinntekt og skatt.</p>';
+}
+function skvFillRates(){
+ const day=$('skvRateDay').value;
+ const rates=skvMinor.rates(state.settings,day)??state.settings.addonPrices;
+ for(const key of skvMinor.keys)$('skvAddonSetting-'+key).value=skvMinor.price(rates?.[key])??'';
 }
 const skvAddonSettingsBase=renderSettings;
 renderSettings=function(){
@@ -2443,21 +2435,32 @@ renderSettings=function(){
  if(!card){
   card=document.createElement('div');card.id='skvAddonSettings';card.className='card';card.dataset.v16Accordion='true';
   const details=document.createElement('details');details.className='v16-settings-accordion';
-  details.innerHTML='<summary>Priser på tilleggsprodukter</summary><p class="hint">Standardpriser for fremtidige bookinger. Historiske beløp endres ikke.</p>'+
-   skvMinor.keys.map(key=>'<label>'+skvAddonLabels()[key]+' ('+(key==='linen'?'per pakke':'per opphold')+', kr)<input id="skvAddonSetting-'+key+'" type="number" min="0" step="0.01" placeholder="Ikke registrert"></label>').join('')+
+  details.innerHTML='<summary>Priser på tilleggsprodukter</summary><p class="hint">Bookingdato avgjør prisen. Uten bookingdato brukes ankomstdato som estimat. Tidligere registrerte priser på bookingen beholdes.</p><div id="skvRateHistory"></div>'+
+   '<label>Gjelder fra og med bookingdato<input id="skvRateDay" type="date" onchange="skvFillRates()"></label>'+
+   skvMinor.keys.map(key=>'<label>'+skvAddonLabels()[key]+' ('+(key==='linen'?'per pakke':'per opphold')+', kr)<input id="skvAddonSetting-'+key+'" type="number" min="0" step="0.01"></label>').join('')+
    '<button type="button" class="primary" onclick="skvSaveAddonPrices()">Lagre priser</button>';
   card.append(details);root.append(card);
  }
- if(!card.contains(document.activeElement))for(const key of skvMinor.keys)$('skvAddonSetting-'+key).value=skvMinor.price(state.settings.addonPrices?.[key])??'';
+ $('skvRateHistory').innerHTML=skvMinor.periods(state.settings).map(p=>'<p><strong>Fra '+esc(fmt(p.from))+'</strong><br>'+skvMinor.keys.map(k=>skvAddonLabels()[k]+' '+money(p[k])).join(' · ')+'</p>').join('');
+ if(!card.contains(document.activeElement)){
+  $('skvRateDay').value=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Oslo'});
+  skvFillRates();
+ }
 };
 function skvSaveAddonPrices(){
- const prices={};
+ const from=$('skvRateDay').value;
+ if(!skvMinor.validDate(from)){alert('Velg en gyldig dato.');return;}
+ const next={from};
  for(const key of skvMinor.keys){
-  const raw=$('skvAddonSetting-'+key).value.trim(),value=raw===''?null:skvMinor.price(Number(raw));
-  if(raw!==''&&value===null){alert('Oppgi en gyldig pris.');return;}
-  if(value!==null)prices[key]=value;
+  const field=$('skvAddonSetting-'+key);
+  if(!field.value||!field.checkValidity()||skvMinor.price(Number(field.value))===null){alert('Kontroller prisen for '+skvAddonLabels()[key]+'.');return;}
+  next[key]=Number(field.value);
  }
- state.settings.addonPrices=prices;save();renderStatistics();
+ const rows=skvMinor.periods(state.settings);
+ const until=rows.find(p=>p.from>from)?.from;
+ if(!confirm((rows.some(p=>p.from===from)?'Erstatte prisene':'Lagre priser')+' fra '+fmt(from)+(until?' frem til neste periode '+fmt(until):'')+'? Dette oppdaterer også eksisterende bookinger i perioden uten egne priser.'))return;
+ state.settings.addonPeriods=[...rows.filter(p=>p.from!==from),next].sort((a,b)=>a.from.localeCompare(b.from));
+ save();renderSettings();renderStatistics();renderBookings();
 }
 show('bookinger');
 

@@ -1,3 +1,13 @@
+## 28.12.2026 – Tilleggsprodukter i prep/addons-20261228
+
+Basert på PROD 0a09be9. Kun klargjort, ikke publisert eller brukergodkjent. Neste steg er å kontrollere GitHub Actions, innhente eksplisitt godkjenning, åpne Netlify for én samlet deploy og teste innlogget. Følg utviklingsregler.md. Booking.com og større prosjekt avventer.
+
+Bruker har avklart at bookingdato styrer prisen. Første periode fra 01.02.2026 med stamp 1 000, sengetøy 150 per pakke og elbillading 250 kr. Manglende bookingdato gir merket estimat etter ankomstdato. Ingen pris før første periode uten registrert pris. Tidligere lagrede priser (inkludert eventuell gammel automatisk utfylling) og manuelle pakker beholdes. Ny sentral historikk i settings.addonPeriods. Tomt pakkefelt følger gjester. Bookingkort og statistikk bruker felles beregning, ankomstår, adskilt fra økonomi. Ingen SQL-endring.
+
+9/9 målrettede Node-tester og simulert skjemakontroll OK. Visuell og innlogget kontroll gjenstår. Sjekk innstillinger, pakker og beløp, estimat, statistikk Brutto/Netto. Eldre instrukser nedenfor om å avklare datoer er utgått.
+
+---
+
 # Start neste chat – SKV138 Admin
 
 Fortsett SKV138 Admin i eksisterende GitHub-repo `khelgevold/SKV138-test`, kun PROD-gren `release/skv138-prod` / https://skv138.helgevold.no (Netlify, Neon, Better Auth). Les HELE `utviklingsregler.md`, nyeste status øverst i `project.md`, `fremdriftsplan.md`, `parkeringsplassen.md` og relevant faktisk PROD-kode. Les `SKV138-prisplan-2027.md` når Booking.com-prisplanen tas opp; eldre tabell er kun utkast. 
