@@ -34,24 +34,41 @@ test('checklist groups preserve original order, completed items can return when 
   assert.deepEqual(json(h.checklist(items,['b','a'])).map(g=>g.map(x=>x.id)),[['c'],['a','b']]);
   assert.deepEqual(json(h.checklist(items,['a'])).map(g=>g.map(x=>x.id)),[['b','c'],['a']]);
 });
-test('add-on statistics count distinct stays with historical unknowns, future estimates and saved prices', () => {
-  const rows = [
-    booking('2027-01-01','2027-01-03',{stamp:true,linen:true}),
-    booking('2027-01-02','2027-01-04',{stamp:true,linen:true,addonDetails:{stampPrice:900,linenPrice:200,linenPackages:4}}),
-    booking('2027-02-01','2027-02-04',{stamp:true,charger:true,linen:true,addonDetails:{linenPackages:2}}),
-    booking('2027-02-05','2027-02-07',{stamp:true,cancelled:true}),
-    booking('2026-12-31','2027-01-02',{stamp:true}),
-    booking('2027-03-01','2027-03-02',{}),
-  ];
-  const s = json(h.statistics(rows,2027,{addonPrices:{stamp:1000,charger:400,linen:250}},now));
-  assert.equal(s.bookings,4);
-  assert.deepEqual(s.products.stamp,{bookings:3,packages:3,unknownPackages:0,recorded:900,estimated:1000,unknownRevenue:1});
-  assert.deepEqual(s.products.linen,{bookings:3,packages:6,unknownPackages:1,recorded:800,estimated:500,unknownRevenue:1});
-  assert.equal(s.products.charger.estimated,400);
-  assert.equal(h.statistics(rows,'Total',{},now).bookings,5);
-  assert.equal(h.price(0),0);assert.equal(h.price(null),null);assert.equal(h.packages(2.5),null);
+test('booking date sets rate, arrival year sets cohort, totals exclude private and cancelled stays',()=>{
+ const settings={addonPeriods:[{from:'2026-01-01',stamp:1000,linen:150,charger:250},{from:'2027-01-01',stamp:1200,linen:200,charger:0}]};
+ const b=booking('2027-04-04','2027-04-06',{bookingDate:'2026-12-31',guests:4,linen:true,stamp:true,charger:true,gross:3000});
+ const next={...b,bookingDate:'2027-01-01'};
+ const rows=[b,next,{...b,cancelled:true},{...b,kind:'private'},{...b,start:'2026-12-31'}];
+ const before=JSON.stringify(rows);
+ const s=h.statistics(rows,2027,settings);
+ assert.equal(s.bookings,2);
+ assert.equal(s.products.linen.packages,8);
+ assert.equal(s.products.linen.total,1400);
+ assert.equal(s.products.charger.total,250);
+ assert.equal(s.total,3850);
+ assert.equal(h.statistics(rows,'Total',settings).total,5700);
+ assert.equal(h.statistics(rows,2026,settings).total,1850);
+ assert.equal(h.quote({...b,guests:6},settings).total,2150);
+ assert.equal(h.quote({...b,addonDetails:{linenPackages:2,stampPrice:0,chargerPrice:100}},settings).total,400);
+ assert.equal(h.quote({...b,bookingDate:'2025-12-31'},settings).missing,3);
+ assert.equal(h.quote({...b,guests:0},settings).missing,1);
+ assert.equal(JSON.stringify(rows),before);
+ assert.equal(h.validDate('2026-02-29'),false);
 });
-
+test('editing guests does not freeze automatic packs or remove registered prices',()=>{
+ const html=readFileSync(new URL('./test-site/app.html',import.meta.url),'utf8');
+ const input={value:'',validity:{}},box={checked:true};
+ const ctx=vm.createContext({skvMinor:h,$:id=>id==='bl'?box:input,alert:()=>{}});
+ vm.runInContext(html.slice(html.indexOf('function skvReadAddonDetails'),html.indexOf('const skvAddonFormBase')),ctx);
+ const b={addonDetails:{stampPrice:0,linenPrice:125,linenPackages:5}};
+ assert.deepEqual(json(ctx.skvReadAddonDetails(b)),{stampPrice:0,linenPrice:125});
+ input.value='3';assert.equal(ctx.skvReadAddonDetails(b).linenPackages,3);
+ input.value='0';assert.equal(ctx.skvReadAddonDetails(b),false);
+ box.checked=false;assert.deepEqual(json(ctx.skvReadAddonDetails(b)),b.addonDetails);
+ assert.equal(b.addonDetails.linenPackages,5);
+ assert.ok(!html.includes('id="skvAddon-stamp"'));
+ for(const [,script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(script);
+});
 test('app loads helpers before inline code and links to the existing payout editor', () => {
   const html = readFileSync(new URL('./test-site/app.html', import.meta.url),'utf8');
   assert.ok(html.indexOf('<script src="./minor-release.js"></script>') < html.indexOf('<script>'));
@@ -82,4 +99,15 @@ test('add-on fields stay separate from existing payout calculation and booking h
   assert.equal(saved,1);assert.equal(rendered,1);
   assert.equal(b.addonDetails.stampPrice,1000);
   assert.equal(b.paidDate,'2027-01-10');
+});
+test('first period starts February 2026, only missing booking dates use arrival estimates',()=>{
+ const b=booking('2027-01-03','2027-01-06',{stamp:true,charger:true,linen:true,guests:2});
+ assert.equal(h.quote({...b,bookingDate:'2026-01-31'},{}).missing,3);
+ assert.equal(h.quote({...b,bookingDate:'2026-02-01'},{}).total,1550);
+ assert.equal(h.quote(b,{}).items.linen.estimated,true);
+ const s=h.statistics([{...b,addonDetails:{stampPrice:850}}],2027,{});
+ assert.equal(s.products.stamp.estimates,0);
+ assert.equal(s.products.linen.estimated,300);
+ assert.equal(s.total,1400);
+ assert.equal(h.quote({...b,start:'2026-01-31'},{}).missing,3);
 });
