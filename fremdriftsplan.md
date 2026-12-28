@@ -1,3 +1,9 @@
+## 28.12.2026 – Oppfølging av tilleggsprodukter i prep/addon-shares-20261228
+
+Klargjort fra 2553fda. Ikke publisert. Be om godkjenning før én samlet deploy. Bruker har vist statistikk og innstillinger i PROD. Nye prosentgrunnlag per produkt fra første gyldige bestilling, bookingdato med ankomst som reserve, samme startdato i alle ankomstår og Total. Ingen grunnlag vises med strek. Estimatlinje og to infotekster fjernet fra statistikk, bookingkortet beholder merking. Kompakt datofelt og justert overskrift. Ingen endring av priser, beløp eller database. 11/11 lokale tester OK, inkludert prisperioder. Mobilvisning må kontrolleres på iPhone etter publisering. Booking.com og større prosjekt avventer.
+
+---
+
 ## 28.12.2026 – Tilleggsprodukter publisert i PROD
 
 Bruker godkjente publisering. Funksjonell commit a6d2dfeb5dfb8e42975a39ba22c399a554b9a10f, Netlify 6b3216e4f3d2796f4f5ef301 bekreftet publisert på https://skv138.helgevold.no. GitHub Actions 52252296810 success for 47c8dca med identisk Git-tre (enhetstester, syntaks, bygg og eksport). Ingen SQL eller manuell endring av reelle data. Bruker bedt om å stoppe builds.

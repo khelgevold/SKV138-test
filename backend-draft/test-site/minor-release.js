@@ -60,11 +60,25 @@
   function statistics(bookings, year, settings) {
     // Private stays live in a separate collection. Attribute rentals to arrival year.
     const products = {};
-    for (const key of keys) products[key] = {bookings:0,packages:0,unknownPackages:0,missing:0,estimated:0,estimates:0,missingArrivalRate:0,missingRate:0,total:0};
+    for (const key of keys) products[key] = {eligible:0,bookings:0,packages:0,unknownPackages:0,missing:0,estimated:0,estimates:0,missingArrivalRate:0,missingRate:0,total:0};
     const result = {bookings:0,products,total:0,missing:0};
-    for (const b of bookings) {
-      if (b.cancelled || b.private || b.kind==='private' || !b.start || !b.end || b.start>=b.end ||
-          (year!=='Total' && Number(b.start.slice(0,4))!==Number(year))) continue;
+    // Establish one launch date per product across all arrival years.
+    const rentals = bookings.filter(b => !b.cancelled && !b.private && b.kind!=='private' &&
+      b.start && b.end && b.start < b.end);
+    const orderDay = b => validDate(b.bookingDate) ? b.bookingDate : b.start;
+    const first = {};
+    for (const b of rentals) {
+      const day = orderDay(b);
+      for (const key of keys) {
+        if (b[key] && (!first[key] || day < first[key])) first[key] = day;
+      }
+    }
+    for (const b of rentals) {
+      if (year!=='Total' && Number(b.start.slice(0,4))!==Number(year)) continue;
+      const day = orderDay(b);
+      for (const key of keys) {
+        if (first[key] && day >= first[key]) products[key].eligible++;
+      }
       result.bookings++;
       const q = quote(b,settings);
       result.total += q.total;
