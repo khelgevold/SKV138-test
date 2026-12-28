@@ -1,3 +1,18 @@
+## 28.12.2026 – små forbedringer i Bookinger, Statistikk og sjekklister (PREP)
+
+Avtalt samlet release, basert på PROD `8bd6a8aa`. Prep-gren `prep/booking-addons-checklists-20261228`. Ingen merge, PROD-deploy, SQL eller endring av reelle bookinger i denne fasen.
+
+- Bookinger åpner som standard ved appstart; pushnavigasjon beholdes. Aktive opphold (også private) vises først, deretter utsjekkede utleiebookinger som avventer utbetaling, så kommende opphold. Utbetalingsknapp på kortet åpner eksisterende registreringsskjema med dato; ingen automatisk utbetaling eller endret beløps-/skatteberegning. Etter registrering ligger bookingen under Tidligere. Periodefilteret heter Aktuelle.
+- Kalenderimport: når en koblet reservasjonsdato stemmer med gjennomført booking og hendelsen er borte fra kilden etter utsjekk, skjules det misvisende varselet også for allerede registrerte avvik. Eksplisitt kansellering, avvikende datoer og manglende aktive/fremtidige reservasjoner varsles fortsatt. Ingen automatisk endring i booking, iCal eller økonomi.
+- Statistikk: antall bookinger og bookingandel for Stamp/Sengetøy/Elbillading; også registrerte sengetøypakker. Beregnede sideinntekter holdes utenfor leieinntekt, utbetaling og skatt og vises identisk i Brutto/Netto. Hver booking telles én gang etter ankomstår, inkludert kommende, ekskludert private og kansellerte. Standardpriser lagres i Innstillinger for fremtidige opphold; lagrede bookingpriser beholdes. Ukjent historisk pris/antall vises som ukjent, ikke som null eller dagens pris. Fremtidige uregistrerte priser kan estimeres. Nye valgfrie JSON-felt `settings.addonPrices` og `booking.addonDetails` (pris per opphold/pakke og pakkeantall); eksisterende avhukinger for automatikk uendret.
+- Sjekklister: uferdige først, ferdige under skillelinje med gjennomstreking, angre tilbake i opprinnelig malrekkefølge. Gjelder eksisterende klargjøring/etterkontroll, ingen ny sjekkliste for privatopphold.
+
+Kontroller: 98/98 lokale Node-tester bestått (inkludert 6 nye regel-/integrasjonskontroller); inline og eksterne endrede JS-filer syntakskontrollert. Lokal Chromium-binær mangler, så full klikk- og mobiltest er ikke utført. GitHub Actions og manuell funksjonstest før endelig godkjenning gjenstår. Ingen reelle data lest/endret. Bruker godkjente tidligere test 3 (5 kontrollpunkter) og 4 (3 kontrollpunkter); test 1–2 (reell utsjekket, ubetalt booking og økonomi før/etter utbetaling) kan nå fullføres når forsvarlig.
+
+Etter eksplisitt godkjenning: én samlet merge/deploy fra PROD, Netlify aktiveres først ved avtalt publisering. Test i app: startfanen, sortering, de to eksisterende falske kalenderendringene, betaling med faktisk mottatt dato (ikke testregistrér en ubetalt booking), brutto/netto og tillegg med korrekte pakker/priser, sjekkliste/angre, og at endringer vedvarer. Booking.com prisplan senere denne uken; prisavviksfunksjon, større Homey-/sikkerhetsprosjekt og gjesteportal parkeres.
+
+---
+
 ## Gjeldende status 08.12.2026 – automatisert drift
 
 Se fremdriftsplan.md for samlet status, syv faser, testforbehold og neste handling. Nyeste beslutninger: felles pushregister med redigerbar tekst og mottaksstatus, uavhengig Homey-overvåking, kalenderhenting, bookingstyrt elbillader med privat default på. IcalCalendar har synkroniseringsfeil-kort; direkte Homey-varsling mulig, ikke bekreftet konfigurert. Ingen funksjonell release i denne dokumentasjonsrunden. Eldre status er historikk.
@@ -682,3 +697,4 @@ Privat administrasjonsapp for hytteutleie og privat bruk i Sirdal. Skal brukes a
 - Undersøkt Better Auth: serverbasert `setPassword` krever autentisert sesjon; passordreset-e-post er ikke mottatt. Vi sletter ikke eksisterende Neon-bruker eller endrer `neon_auth` direkte.
 - Egen `Opprett TEST-bruker`-visning er nå lagt til i `backend-draft/test-site/index.html` på utviklingsgrenen. Bruker kan registrere med en annen e-postadresse som vedkommende kontrollerer og eget passord. Registrering gir ikke automatisk tilgang til SKV138-data; `skv138_access` håndheves i backend.
 - Endringen er ikke bekreftet i CI eller publisert. TEST Netlify-site er separat; neste trinn: kontrollere GitHub Actions og foreta én bevisst TEST-deploy, så registrere bruker og verifisere autentisering.
+

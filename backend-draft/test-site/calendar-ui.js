@@ -22,7 +22,7 @@
     reservation(event) && (!event.reflected || event.approved)).sort((a, b) => a.start.localeCompare(b.start));
   const changed = () => data.events.filter(event => event.booking_id && (() => {
     const booking = state.bookings.find(item => String(item.id) === event.booking_id);
-    return booking && !booking.cancelled && Number(booking.calendarImport?.revision) !== Number(event.revision);
+    return skvMinor.calendarChanged(event, booking, Date.now(), state.settings);
   })());
   const when = value => value ? new Date(value).toLocaleString('nb-NO', { timeZone: 'Europe/Oslo' }) : 'Aldri';
   function errorMessage(error) {
@@ -225,8 +225,8 @@
       const booking = state.bookings.find(value => String(value.id) === item.booking_id);
       const card = document.createElement('div'); card.className = 'card';
       card.innerHTML = '<strong>Kalenderendring · ' + esc(booking.name) + '</strong><p class="sub">' +
-        (item.missing ? 'Reservasjonen finnes ikke lenger i kildekalenderen.' : item.kind === 'cancelled' ?
-          'Kilden melder kansellering.' : 'Kildens datoer er ' + esc(fmt(item.start)) + ' – ' + esc(fmt(item.end))) + '</p>';
+        (item.kind === 'cancelled' ? 'Kilden melder kansellering.' : item.missing ?
+          'Reservasjonen finnes ikke lenger i kildekalenderen.' : 'Kildens datoer er ' + esc(fmt(item.start)) + ' – ' + esc(fmt(item.end))) + '</p>';
       actionButton(card, 'Åpne booking', () => v16OpenBooking(booking.id));
       actionButton(card, 'Behold registrerte opplysninger', () => acknowledge(item, booking));
       changes.appendChild(card);
@@ -267,7 +267,7 @@
   }
   function finishRegistration(booking) {
     selected = null;
-    v16BookingPeriod = stamp(booking.end, booking.checkout) < new Date() ? 'past' : 'upcoming';
+    v16BookingPeriod = booking.paid && stamp(booking.end, booking.checkout) <= new Date() ? 'past' : 'upcoming';
     bookingTypeFilter = 'rental';
     renderBookings();
     window.scrollTo(0, 0);
@@ -355,3 +355,4 @@
     if (!$('bookingForm') && !$('calendarSyncControls')?.contains(document.activeElement)) void refresh().then(settings);
   });
 })();
+

@@ -1,3 +1,11 @@
+## 28.12.2026 – utsatt
+
+- Booking.com-prisplan 2027: gjenopptas senere i uken (FINN/Airbnb behandlet separat).
+- Prisavvik på tvers av plattformene: fremtidig funksjon, ikke del av liten adminrelease.
+- Større Homey-/sikkerhetsarbeid og gjesteportal: uendret parkert.
+
+---
+
 ## 08.12.2026 – Overført til aktiv fremdriftsplan
 
 Se fremdriftsplan.md for prioriterte leveranser og åpne avklaringer. IcalCalendar har kortet Synkroniseringsfeil oppstod; bruker kan varsle direkte fra Homey. SKV138 skal uavhengig overvåke Homey og Homey-spesifikk kalenderhenting. Homey-varsler kan listes som eksternt administrert; ikke påstå mottak eller redigering uten integrasjon. Tidligere ønsker beholdes.
@@ -64,3 +72,4 @@ Her registreres utviklingsønsker som er diskutert og avtalt utsatt. Dette er ik
 6. Endre Chrome-fanens tittel fra dagens TEST-tittel til «SKV138».
 
 Legg kun til ønsker som brukeren har godkjent for senere vurdering. Fjern eller merk som gjennomført når de implementeres.
+

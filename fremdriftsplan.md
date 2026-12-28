@@ -1,3 +1,18 @@
+## 28.12.2026 – små forbedringer i Bookinger, Statistikk og sjekklister (PREP)
+
+Avtalt samlet release, basert på PROD `8bd6a8aa`. Prep-gren `prep/booking-addons-checklists-20261228`. Ingen merge, PROD-deploy, SQL eller endring av reelle bookinger i denne fasen.
+
+- Bookinger åpner som standard ved appstart; pushnavigasjon beholdes. Aktive opphold (også private) vises først, deretter utsjekkede utleiebookinger som avventer utbetaling, så kommende opphold. Utbetalingsknapp på kortet åpner eksisterende registreringsskjema med dato; ingen automatisk utbetaling eller endret beløps-/skatteberegning. Etter registrering ligger bookingen under Tidligere. Periodefilteret heter Aktuelle.
+- Kalenderimport: når en koblet reservasjonsdato stemmer med gjennomført booking og hendelsen er borte fra kilden etter utsjekk, skjules det misvisende varselet også for allerede registrerte avvik. Eksplisitt kansellering, avvikende datoer og manglende aktive/fremtidige reservasjoner varsles fortsatt. Ingen automatisk endring i booking, iCal eller økonomi.
+- Statistikk: antall bookinger og bookingandel for Stamp/Sengetøy/Elbillading; også registrerte sengetøypakker. Beregnede sideinntekter holdes utenfor leieinntekt, utbetaling og skatt og vises identisk i Brutto/Netto. Hver booking telles én gang etter ankomstår, inkludert kommende, ekskludert private og kansellerte. Standardpriser lagres i Innstillinger for fremtidige opphold; lagrede bookingpriser beholdes. Ukjent historisk pris/antall vises som ukjent, ikke som null eller dagens pris. Fremtidige uregistrerte priser kan estimeres. Nye valgfrie JSON-felt `settings.addonPrices` og `booking.addonDetails` (pris per opphold/pakke og pakkeantall); eksisterende avhukinger for automatikk uendret.
+- Sjekklister: uferdige først, ferdige under skillelinje med gjennomstreking, angre tilbake i opprinnelig malrekkefølge. Gjelder eksisterende klargjøring/etterkontroll, ingen ny sjekkliste for privatopphold.
+
+Kontroller: 98/98 lokale Node-tester bestått (inkludert 6 nye regel-/integrasjonskontroller); inline og eksterne endrede JS-filer syntakskontrollert. Lokal Chromium-binær mangler, så full klikk- og mobiltest er ikke utført. GitHub Actions og manuell funksjonstest før endelig godkjenning gjenstår. Ingen reelle data lest/endret. Bruker godkjente tidligere test 3 (5 kontrollpunkter) og 4 (3 kontrollpunkter); test 1–2 (reell utsjekket, ubetalt booking og økonomi før/etter utbetaling) kan nå fullføres når forsvarlig.
+
+Etter eksplisitt godkjenning: én samlet merge/deploy fra PROD, Netlify aktiveres først ved avtalt publisering. Test i app: startfanen, sortering, de to eksisterende falske kalenderendringene, betaling med faktisk mottatt dato (ikke testregistrér en ubetalt booking), brutto/netto og tillegg med korrekte pakker/priser, sjekkliste/angre, og at endringer vedvarer. Booking.com prisplan senere denne uken; prisavviksfunksjon, større Homey-/sikkerhetsprosjekt og gjesteportal parkeres.
+
+---
+
 # Fremdriftsplan – SKV138 Admin – 08.12.2026
 
 ## Gjeldende rammer
@@ -32,3 +47,4 @@ Merget 2e17df55864fc0f7d1590e6424ca30919f794378; Netlify Published bekreftet av 
 - Praktisk test 3 (meldingsdialog, fem punkter) og test 4 (meldingsmaler, tre punkter) godkjent av bruker.
 - Test 1 (utbetalingskø) og test 2 (økonomi før/etter registrert utbetaling) utsatt til reell utsjekket ubetalt booking foreligger. Ikke endelig funksjonsgodkjent. Ingen kunstige PROD-bookinger.
 - Hovedprosjekt kan fortsette med uavhengig Homey-overvåking. Årsfordeling ved utbetaling over årsskifte og skattemessig tidfesting er ikke endret eller avklart i denne releasen.
+

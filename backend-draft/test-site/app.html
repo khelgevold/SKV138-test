@@ -357,6 +357,14 @@ html{-webkit-text-size-adjust:100%;scroll-padding-top:24px}body{font-size:15px;l
 #meskOkonomi .mesk-metrics .metric b{font-size:clamp(16px,4.5vw,24px)}
 #meskOkonomi .mesk-notice:empty{display:none}
 #meskOkonomi [hidden]{display:none!important}
+</style><style>
+.skv-booking-group{margin:18px 0 8px}
+.skv-booking-group:not(:first-child){border-top:1px solid var(--line);padding-top:16px}
+.skv-card-payout{margin-top:12px;width:100%}
+.skv-check-divider{border:0;border-top:1px solid var(--line);margin:16px 0}
+.skv-check-done span{text-decoration:line-through;opacity:.75}
+.skv-addon-fields{margin:0 0 10px 26px}
+.skv-addon-fields[hidden]{display:none!important}
 </style></head><body><header><div><h1>⌂ SKV138</h1></div></header><div id="v151StorageWarning" hidden role="status" style="max-width:760px;margin:12px auto 0;padding:12px 16px;border:1px solid #d7a557;border-radius:12px;background:#fff4dc;color:#513800;font-size:13px">⚠️ Denne filvisningen tillater ikke varig lagring. Appen kan testes, men endringer forsvinner når filen lukkes. Åpne appen i en vanlig nettleser med lagring for å beholde data.</div><main>
 <section id="oversikt" class="active"><div class="row"><button onclick="changeYear(-1)">‹</button><span class="year" id="yearTitle"></span><button onclick="changeYear(1)">›</button></div><div class="grid" id="metrics"></div><div class="card"><h2>Utbetalinger og skatt hittil i år</h2><div class="grid" id="v15YtdMetrics"></div></div><div class="card"><div class="row"><h2>Neste oppgaver</h2><button onclick="show('oppgaver')">Se alle</button></div><div id="nextTasks"></div></div></section>
 <section id="adgang"><h2>Adgang</h2><div class="card" id="skvGateSettings"><div class="row"><strong>Bom <small data-gate-contact></small></strong><small role="status" data-gate-phone-summary>Ukjent</small></div>
@@ -372,7 +380,7 @@ html{-webkit-text-size-adjust:100%;scroll-padding-top:24px}body{font-size:15px;l
 <section id="oppgaver"><h2>Oppgaver</h2><div class="row wrap"><div class="segmented triple" id="taskTabs"><button id="taskOpen" onclick="setTaskFilter('open')">Kommende</button><button id="taskDone" onclick="setTaskFilter('done')">Fullførte</button><button id="taskAll" onclick="setTaskFilter('all')">Alle</button></div><span class="tag" id="taskCount"></span></div><div class="card" id="taskList"></div></section>
 <section id="lager"><h2>Lager</h2><div class="segmented skv-stock-tabs"><button id="stockUtleie" onclick="stockKind='Utleie';renderStock()">Utleie</button><button id="stockPrivat" onclick="stockKind='Privat';renderStock()">Privat</button></div><div class="card" id="stockList"></div><div class="card" id="v1619StockAdd"><h2>Ny vare</h2><label>Navn<input id="stockName"></label><label>Antall<input type="number" id="stockQty" value="1" min="0"></label><label id="stockMinRow">Minimumsbeholdning<input type="number" id="stockMin" value="2" min="0"></label><label class="check" id="newFixedRow"><input id="stockFixed" type="checkbox" checked>Fast vare – vis også ved 0</label><button class="primary" onclick="addStock()">Legg til</button></div></section>
 <section id="mer"><h2>Mer</h2><div class="card more-menu"><button class="more-link" onclick="show('statistikk')"><span><strong>▥ Statistikk</strong><small>Inntekter, belegg og sammenligninger</small></span><span>›</span></button><button class="more-link" onclick="show('meskOkonomi')"><span><strong>MESK Økonomi</strong><small>Hyttekonto, åremål og lån</small></span><span>›</span></button><button class="more-link" onclick="show('innstillinger')"><span><strong>⚙ Innstillinger</strong><small>Standardtider, sjekklister og oppgaver</small></span><span>›</span></button></div></section>
-<section id="statistikk"><div class="row"><button onclick="show('mer')">‹ Mer</button><h2>Statistikk</h2></div><div class="card"><div class="row"><button onclick="changeStatsYear(-1)">‹</button><h2 id="statsYear"></h2><button onclick="changeStatsYear(1)">›</button></div><div id="statsMetrics" class="grid"></div></div><div class="card"><h2>Leieinntekter per måned</h2><div id="statsMonths"></div></div><div class="card"><h2>Plattformer</h2><div id="statsPlatforms"></div></div><div class="card"><h2>Bruk av hytta</h2><div id="statsUsage"></div></div><div class="card"><h2>Sammenligning med forrige år</h2><div id="statsCompare"></div></div></section>
+<section id="statistikk"><div class="row"><button onclick="show('mer')">‹ Mer</button><h2>Statistikk</h2></div><div class="card"><div class="row"><button onclick="changeStatsYear(-1)">‹</button><h2 id="statsYear"></h2><button onclick="changeStatsYear(1)">›</button></div><div id="statsMetrics" class="grid"></div></div><div class="card"><h2>Leieinntekter per måned</h2><div id="statsMonths"></div></div><div class="card"><h2>Plattformer</h2><div id="statsPlatforms"></div></div><div class="card"><h2>Bruk av hytta</h2><div id="statsUsage"></div></div><div class="card"><h2>Tilleggsprodukter</h2><div id="skvAddonStats"></div></div><div class="card"><h2>Sammenligning med forrige år</h2><div id="statsCompare"></div></div></section>
 
 <section id="meskOkonomi" aria-labelledby="meskHeading">
  <div class="row"><button type="button" onclick="show('mer')">‹ Mer</button><h2 id="meskHeading">MESK Økonomi</h2></div>
@@ -384,7 +392,7 @@ html{-webkit-text-size-adjust:100%;scroll-padding-top:24px}body{font-size:15px;l
  <div data-mesk-content></div>
 </section><section id="innstillinger"><div class="row"><button onclick="show('mer')">‹ Mer</button><h2>Innstillinger</h2></div><div class="card"><h2>Sjekklistemaler</h2><div class="segmented"><button id="tplBefore" onclick="editType='before';renderSettings()">Klargjøring</button><button id="tplAfter" onclick="editType='after';renderSettings()">Etterkontroll</button></div><div id="templateList"></div><label>Ny oppgave<input id="templateName"></label><label>Legg til når<select id="templateCondition"><option value="always">Alltid</option><option value="stamp">Stamp bestilt</option><option value="charger">Elbillading bestilt</option><option value="linen">Sengetøy bestilt</option><option value="dog">Hund kommer til hytta</option></select></label><button class="primary" onclick="addTemplate()">Legg til</button></div><div class="card"><h2>Tidspunkter og oppgaver</h2><p class="hint">Disse standardtidene brukes på nye bookinger. Eksisterende bookinger beholder avtalte klokkeslett.</p><div class="field-grid"><label>Standard innsjekk<input type="time" id="settingCheckin" onchange="setSetting('checkin',this.value)"></label><label>Standard utsjekk<input type="time" id="settingCheckout" onchange="setSetting('checkout',this.value)"></label></div><div class="field-grid"><label>Skru på varme (timer før innsjekk)<input type="number" min="0" max="168" id="settingHeat" onchange="setSetting('heatBefore',this.value)"></label><label>Test bom (timer før innsjekk)<input type="number" min="0" max="168" id="settingGate" onchange="setSetting('gateBefore',this.value)"></label></div><label>Skru av varme (timer etter utsjekk)<input type="number" min="0" max="168" id="settingHeatOff" onchange="setSetting('heatOffAfter',this.value)"></label><p class="hint">Oppgaver oppdateres ved endring. Pushvarsler og Homey-integrasjon er ikke aktivert.</p></div><div class="card"><h2>Meldingsmaler</h2><p class="hint">Opprett, rediger og kopier meldinger til den aktuelle plattformen. Bruk en booking for å fylle inn gjest, dato og klokkeslett.</p><div id="messageTemplates"></div><div id="messageEditor"></div></div><div class="card"><div class="row"><h2>Oppgaveregler</h2><button class="primary" onclick="editRule(null)">+ Ny regel</button></div><p class="hint">Reglene lager oppgaver automatisk når du oppretter eller endrer en booking. Endringer oppdaterer også fremtidige frister.</p><div id="ruleList"></div><div id="ruleEditor"></div></div><div class="card" id="rentalStockSettings"><div class="row"><h2>Utleievarer</h2><button class="primary" onclick="toggleRentalAdd()">+ Ny vare</button></div><div id="rentalStockSettingsList"></div><div id="rentalAddPanel" hidden><h3>Ny utleievare</h3><label>Navn<input id="rentalAddName"></label><div class="field-grid"><label>Antall<input id="rentalAddQty" type="number" min="0" value="0"></label><label>Minimum<input id="rentalAddMin" type="number" min="0" value="2"></label></div><label class="check"><input id="rentalAddFixed" type="checkbox" checked>Alltid synlig</label><button class="primary" onclick="createRentalStock()">Lagre vare</button></div><div id="rentalEditPanel"></div></div>
 <div class="card" id="priceSettings"><h2>Priskalkulator</h2><p class="hint">Legg inn hva du vil sitte igjen med etter plattformgebyrer. Kalkulatoren beregner veiledende priser, ikke automatisk publisering.</p><div class="field-grid"><label>Ønsket netto per natt (kr)<input id="priceNight" type="number" min="0" oninput="priceInputChanged()"></label><label>Ønsket netto utvask (kr)<input id="priceClean" type="number" min="0" oninput="priceInputChanged()"></label></div><label>Antall netter i eksempelet<input id="priceNights" type="number" min="2" max="365" oninput="priceInputChanged()"></label><div id="priceModeSettings"></div><div id="priceResults"></div><div id="priceDiscounts"></div></div><div class="card" id="priceFeeSettings"><div class="row"><div><h2>Plattformgebyrer</h2><p class="sub">Administrer gebyrer separat fra priskalkulatoren.</p></div></div><div id="priceFeeEditor"><div id="priceFeePanels"></div><p class="hint">Endringer lagres lokalt og oppdaterer priskalkulatoren automatisk. Sjekk beregningsgrunnlaget mot avtalen med plattformen.</p></div></div><div class="card" id="v15CalendarSettings"><h2>Kalenderinnstillinger</h2><p class="hint">Fast kalenderadresse for Homey. Hold adressen privat.</p><button class="primary" onclick="copyHomeyCalendar()">Kopier kalenderadresse</button><p id="homeyCalendarStatus" class="hint"></p></div><div class="card"><h2>Testdata</h2><p class="muted">TEST: Data lagres i Neon når innloggingen er godkjent. Ikke legg inn hemmelige dørkoder.</p><p>Tilbakestilling av fellesdata er deaktivert i TEST.</p></div><details class="settings-accordion" id="skvPushCard" hidden><summary>Pushvarsler</summary><div class="settings-accordion-content" data-push-controls><p class="hint">Aktiver varsler på denne enheten. Varslingstid velges under Oppgaveregler.</p></div></details></section>
-</main><nav class="nav" id="nav"></nav><script>
+</main><nav class="nav" id="nav"></nav><script src="./minor-release.js"></script><script>
 
 // V15.1: file-preview-safe storage adapter. Warn if changes cannot persist.
 const hytteMemoryStore = {};
@@ -419,8 +427,28 @@ function renderOverview(){let {gross,fees}=yearIncome(year),tax=skvAnnualTax(gro
 function changeYear(n){year+=n;renderOverview()}
 function renderBookings(){$('bookingList').innerHTML=state.bookings.slice().sort((a,b)=>b.start.localeCompare(a.start)).map(b=>`<div class="card"><div class="row"><strong>${esc(b.name)}</strong><span class="tag">${esc(b.platform)}</span></div><p class="sub">${fmt(b.start)} kl. ${esc(b.checkin)} – ${fmt(b.end)} kl. ${esc(b.checkout)} · ${money(b.gross-b.fee)}</p><button onclick="selected=${b.id};renderBookings()">Åpne booking</button></div>`).join('');if(selected){let b=state.bookings.find(x=>x.id===selected);$('bookingDetail').innerHTML=`<div class="card"><div class="row"><h2>${esc(b.name)}</h2><button onclick="selected=null;renderBookings()">Lukk</button></div><p>${fmt(b.start)} kl. ${esc(b.checkin)} – ${fmt(b.end)} kl. ${esc(b.checkout)}</p><p class="hint">Avtalt innsjekk/utsjekk brukes automatisk til å beregne oppgavefrister.</p><div class="field-grid"><label>Innsjekk <input type="time" value="${esc(b.checkin)}" onchange="updateBookingTime(${b.id},'checkin',this.value)"></label><label>Utsjekk <input type="time" value="${esc(b.checkout)}" onchange="updateBookingTime(${b.id},'checkout',this.value)"></label></div><p class="hint">Endre ved tidlig innsjekk eller sen utsjekk.</p><p>Fordeling over nyttår: ${[...new Set([Number(b.start.slice(0,4)),Number(b.end.slice(0,4))])].map(y=>y+': '+money(b.gross*share(b,y))).join(' · ')}</p><p>Brutto: ${money(b.gross)} · Gebyr: ${money(b.fee)} · Utbetalt: ${money(b.gross-b.fee)}</p><p>Tillegg: ${[b.stamp?'Stamp':null,b.charger?'Elbillading':null,b.linen?'Sengetøy':null].filter(Boolean).join(', ')||'Ingen'}</p><div class="row"><button onclick="openChecklist('before')">Klargjøring</button><button onclick="openChecklist('after')">Etterkontroll</button></div><div id="checkArea"></div></div>`}else $('bookingDetail').innerHTML=''}
 function updateBookingTime(id,key,value){if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(value))return;let b=state.bookings.find(x=>x.id===id);b[key]=value;save();render()}
-function openChecklist(type){let b=state.bookings.find(x=>x.id===selected),list=applicable(b,type);$('checkArea').innerHTML=`<h2>${type==='before'?'Klargjøring':'Etterkontroll'}</h2>${list.map(t=>`<label class="check"><input type="checkbox" ${b.checks[type].includes(t.id)?'checked':''} onchange="toggleCheck(${b.id},'${type}','${t.id}')">${esc(t.name)}</label>`).join('')}`}
-function toggleCheck(id,type,taskId){let b=state.bookings.find(x=>x.id===id),arr=b.checks[type];b.checks[type]=arr.includes(taskId)?arr.filter(x=>x!==taskId):[...arr,taskId];save();renderOverview();renderTasks()}
+function openChecklist(type,focusId){
+ const b=state.bookings.find(x=>x.id===selected),area=$('checkArea');
+ if(!b||!area||!['before','after'].includes(type))return;
+ const checked=b.checks[type],groups=skvMinor.checklist(applicable(b,type),checked);
+ area.replaceChildren();
+ const title=document.createElement('h2');title.textContent=type==='before'?'Klargjøring':'Etterkontroll';area.append(title);
+ for(const [i,items] of groups.entries()){
+  if(i===1&&items.length){const hr=document.createElement('hr');hr.className='skv-check-divider';area.append(hr);const label=document.createElement('p');label.className='sub';label.textContent='Utført ('+items.length+')';area.append(label);}
+  for(const task of items){
+   const label=document.createElement('label');label.className='check'+(i===1?' skv-check-done':'');
+   const input=document.createElement('input');input.type='checkbox';input.checked=i===1;
+   input.onchange=()=>toggleCheck(b.id,type,task.id);
+   const name=document.createElement('span');name.textContent=task.name;label.append(input,name);area.append(label);
+   if(task.id===focusId)input.focus({preventScroll:true});
+  }
+ }
+}
+function toggleCheck(id,type,taskId){
+ const b=state.bookings.find(x=>x.id===id);if(!b)return;
+ const arr=b.checks[type];b.checks[type]=arr.includes(taskId)?arr.filter(x=>x!==taskId):[...arr,taskId];
+ save();renderOverview();renderTasks();openChecklist(type,taskId);
+}
 function newBooking(){$('bookingDetail').innerHTML=`<div class="card"><h2>Ny booking</h2><label>Leietaker<input id="bn"></label><label>Plattform<select id="bp"><option>Finn.no</option><option>Airbnb</option><option>Booking.com</option><option>Direkte</option></select></label><label>Ankomst<input id="bs" type="date"></label><label>Avreise<input id="be" type="date"></label><div class="field-grid"><label>Innsjekk<input id="bci" type="time" value="${esc(state.settings.checkin)}"></label><label>Utsjekk<input id="bco" type="time" value="${esc(state.settings.checkout)}"></label></div><p class="hint">Endre tidene ved tidlig innsjekk eller sen utsjekk. Oppgaver flyttes automatisk.</p><label>Brutto leieinntekt, inkludert vask<input id="bg" type="number" min="0"></label><label>Gebyr trukket fra utleier<input id="bf" type="number" min="0" value="0"></label><label class="check"><input type="checkbox" id="bt">Stamp</label><label class="check"><input type="checkbox" id="bc">Elbillading</label><label class="check"><input type="checkbox" id="bl">Sengetøy/håndklær</label><button class="primary" onclick="saveBooking()">Lagre booking</button></div>`;$('bookingDetail').scrollIntoView({behavior:'smooth'})}
 function skvNextBookingId(){const id=Math.max(Date.now(),Number(state.lastBookingId)||0,...state.bookings.map(b=>Number(b.id)||0))+1;state.lastBookingId=id;return id;}
 function saveBooking(){let name=$('bn').value.trim(),start=$('bs').value,end=$('be').value,gross=Number($('bg').value),fee=Number($('bf').value);if(!name||!start||!end||end<=start||!Number.isFinite(gross)||gross<=0||!Number.isFinite(fee)||fee<0||fee>gross){alert('Kontroller navn, datoer og beløp.');return}let id=skvNextBookingId();state.bookings.push({id,name,platform:$('bp').value,start,end,checkin:$('bci').value||state.settings.checkin,checkout:$('bco').value||state.settings.checkout,gross,fee,stamp:$('bt').checked,charger:$('bc').checked,linen:$('bl').checked,checks:{before:[],after:[]}});save();selected=id;render()}
@@ -464,7 +492,7 @@ function renderBookings(){const all=state.bookings.slice().sort((a,b)=>b.start.l
 function bookingForm(b){let edit=!!b;let x=b||{name:'',platform:'Finn.no',start:'',end:'',checkin:state.settings.checkin,checkout:state.settings.checkout,gross:'',fee:0,guests:1,stamp:false,charger:false,linen:false};$('bookingDetail').innerHTML=`<div class="card" id="bookingForm"><h2>${edit?'Rediger booking':'Ny booking'}</h2><p class="sub">${edit?'Alle statuser kan redigeres. Økonomi og oppgaver beregnes på nytt.':'Tidligere opphold blir automatisk utsjekket og får ikke gamle oppgaver.'}</p><label>Leietaker<input id="bn" value="${esc(x.name)}"></label><label>Plattform<select id="bp">${['Finn.no','Airbnb','Booking.com','Direkte'].map(v=>`<option ${x.platform===v?'selected':''}>${v}</option>`).join('')}</select></label><label>Antall gjester<input id="bguests" type="number" min="1" step="1" value="${x.guests||1}"></label><div class="field-grid"><label>Ankomst<input id="bs" type="date" value="${esc(x.start)}"></label><label>Avreise<input id="be" type="date" value="${esc(x.end)}"></label></div><div class="field-grid"><label>Innsjekk<input id="bci" type="time" value="${esc(x.checkin)}"></label><label>Utsjekk<input id="bco" type="time" value="${esc(x.checkout)}"></label></div><label>Brutto leieinntekt inkludert vask (kr)<input id="bg" type="number" min="0" step="0.01" value="${x.gross}"></label><label>Plattformgebyrer (kr)<input id="bf" type="number" min="0" step="0.01" value="${x.fee}"></label><label class="check"><input type="checkbox" id="bt" ${x.stamp?'checked':''}>♨️ Stamp</label><label class="check"><input type="checkbox" id="bc" ${x.charger?'checked':''}>⚡ Elbillading</label><label class="check"><input type="checkbox" id="bl" ${x.linen?'checked':''}>🛏️ Sengetøy/håndklær</label>${edit&&b.cancelled?`<div class="notice"><strong>Kansellert booking</strong><label>Refusjonsbeløp (kr)<input type="number" min="0" id="brefund" value="${b.refundAmount}"></label><label>Endelig plattformgebyr (kr)<input type="number" min="0" id="bcfee" value="${b.cancelFee}"></label><label>Dato for kansellering / rett til beholdt beløp<input type="date" id="bcdate" value="${esc(b.cancelDate||'')}"></label></div>`:''}<div class="form-actions"><button class="primary" onclick="saveBooking(${edit?b.id:'null'})">Lagre endringer</button><button onclick="selected=${edit?b.id:'null'};renderBookings()">Avbryt</button></div></div>`;$('bookingForm').scrollIntoView({behavior:'smooth',block:'start'})}
 function newBooking(){selected=null;bookingForm(null)}
 function editBooking(id){let b=state.bookings.find(x=>x.id===id);if(b)bookingForm(b)}
-function saveBooking(id=null){let name=$('bn').value.trim(),start=$('bs').value,end=$('be').value,gross=Number($('bg').value),fee=Number($('bf').value),guests=Number($('bguests').value),checkin=$('bci').value,checkout=$('bco').value;if(!name||!start||!end||end<=start||!Number.isFinite(gross)||gross<0||!Number.isFinite(fee)||fee<0||fee>gross||!Number.isInteger(guests)||guests<1||!checkin||!checkout){alert('Kontroller navn, datoer, klokkeslett, gjester og beløp.');return}let b=id==null?null:state.bookings.find(x=>x.id===id);const old=b?JSON.stringify(b):null;const vals={...(skvCalendarRegistration?{calendarImport:{...skvCalendarRegistration}}:{}),name,platform:$('bp').value,start,end,checkin,checkout,gross,fee,guests,bookingDate:$('bookingDate')?.value||'',feeManual:$('feeManual')?.checked??true,incomeConfirmed:$('bp').value==='Direkte'&&!!$('incomeConfirmed')?.checked,stamp:$('bt').checked,charger:$('bc').checked,linen:$('bl').checked};if(b&&b.cancelled){let refund=Number($('brefund').value),cf=Number($('bcfee').value);if(!Number.isFinite(refund)||refund<0||refund>gross||!Number.isFinite(cf)||cf<0){alert('Kontroller refusjon og endelig plattformgebyr.');return}Object.assign(vals,{refundAmount:refund,cancelFee:cf,cancelDate:$('bcdate').value})}if(b){Object.assign(b,vals);b.history.push({at:new Date().toLocaleString('nb-NO'),text:'Booking redigert',before:old});}else{b={...vals,id:skvNextBookingId(),cancelled:false,refundAmount:0,cancelFee:fee,cancelDate:'',checks:{before:[],after:[]},history:[],historical:stamp(end,checkout)<new Date()};state.bookings.push(b)}if(b.historical&&stamp(b.end,b.checkout)>new Date())b.historical=false;selected=b.id;save();render();$('bookingDetail').scrollIntoView({behavior:'smooth',block:'start'})}
+function saveBooking(id=null){let name=$('bn').value.trim(),start=$('bs').value,end=$('be').value,gross=Number($('bg').value),fee=Number($('bf').value),guests=Number($('bguests').value),checkin=$('bci').value,checkout=$('bco').value;if(!name||!start||!end||end<=start||!Number.isFinite(gross)||gross<0||!Number.isFinite(fee)||fee<0||fee>gross||!Number.isInteger(guests)||guests<1||!checkin||!checkout){alert('Kontroller navn, datoer, klokkeslett, gjester og beløp.');return}let b=id==null?null:state.bookings.find(x=>x.id===id);const addonDetails=skvReadAddonDetails(b);if(addonDetails===false)return;const old=b?JSON.stringify(b):null;const vals={addonDetails,...(skvCalendarRegistration?{calendarImport:{...skvCalendarRegistration}}:{}),name,platform:$('bp').value,start,end,checkin,checkout,gross,fee,guests,bookingDate:$('bookingDate')?.value||'',feeManual:$('feeManual')?.checked??true,incomeConfirmed:$('bp').value==='Direkte'&&!!$('incomeConfirmed')?.checked,stamp:$('bt').checked,charger:$('bc').checked,linen:$('bl').checked};if(b&&b.cancelled){let refund=Number($('brefund').value),cf=Number($('bcfee').value);if(!Number.isFinite(refund)||refund<0||refund>gross||!Number.isFinite(cf)||cf<0){alert('Kontroller refusjon og endelig plattformgebyr.');return}Object.assign(vals,{refundAmount:refund,cancelFee:cf,cancelDate:$('bcdate').value})}if(b){Object.assign(b,vals);b.history.push({at:new Date().toLocaleString('nb-NO'),text:'Booking redigert',before:old});}else{b={...vals,id:skvNextBookingId(),cancelled:false,refundAmount:0,cancelFee:fee,cancelDate:'',checks:{before:[],after:[]},history:[],historical:stamp(end,checkout)<new Date()};state.bookings.push(b)}if(b.historical&&stamp(b.end,b.checkout)>new Date())b.historical=false;selected=b.id;save();render();$('bookingDetail').scrollIntoView({behavior:'smooth',block:'start'})}
 function cancelBooking(id){let b=state.bookings.find(x=>x.id===id);if(!b||b.cancelled)return;let value=prompt('Hvor mange prosent av beløpet refunderes? (0, 50, 100 eller annet tall)', '100');if(value===null)return;let pct=Number(value.replace(',','.'));if(!Number.isFinite(pct)||pct<0||pct>100){alert('Oppgi refusjon fra 0 til 100 %.');return}let f=prompt('Endelig plattformgebyr som belastes (kr)',String(b.fee));if(f===null)return;let fee=Number(f.replace(',','.'));if(!Number.isFinite(fee)||fee<0){alert('Ugyldig gebyr.');return}let cancelDate=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Oslo'});let old=JSON.stringify(b);b.cancelled=true;b.refundAmount=Math.round(b.gross*pct)/100;b.cancelFee=fee;b.cancelDate=cancelDate;b.history.push({at:new Date().toLocaleString('nb-NO'),text:'Kansellert med '+pct+' % refusjon',before:old});save();render();}
 function renderStock(){const u=$('stockUtleie'),p=$('stockPrivat');if(u)u.classList.toggle('selected',stockKind==='Utleie');if(p)p.classList.toggle('selected',stockKind==='Privat');$('stockList').innerHTML=state.stock.filter(x=>x.kind===stockKind).map(x=>`<div class="row" style="padding:9px 0"><div><strong>${esc(x.name)}</strong>${x.min&&x.qty<x.min?'<div class="sub">Må fylles på</div>':''}</div><div><button onclick="adjustStock(${x.id},-1)">−</button> ${x.qty} <button onclick="adjustStock(${x.id},1)">+</button></div></div>`).join('')||'<div class="empty">Ingen varer</div>';let settings=$('stockSettings');if(settings)settings.innerHTML=state.stock.filter(x=>x.kind==='Utleie').map(x=>`<label>${esc(x.name)} – minimumsantall<input type="number" min="0" value="${x.min}" onchange="setStockMin(${x.id},this.value)"></label>`).join('')||'<p class="sub">Ingen utleievarer</p>'}
 function setStockMin(id,v){let x=state.stock.find(x=>x.id===id),n=Number(v);if(x&&Number.isInteger(n)&&n>=0){x.min=n;save();renderStock()}}
@@ -1132,24 +1160,31 @@ renderBookings=function(){
  controls.querySelectorAll('button').forEach((button,i)=>button.classList.toggle('selected',['upcoming','past','cancelled'][i]===v16BookingPeriod));
  const now=Date.now();
  const all=state.bookings.filter(b=>v16BookingPeriod==='cancelled'?b.cancelled:v16BookingPeriod==='past'?!b.cancelled&&stamp(b.end,b.checkout).getTime()<=now&&b.paid:!b.cancelled&&(stamp(b.end,b.checkout).getTime()>now||!b.paid));
- const priv=state.privateStays.filter(b=>v16BookingPeriod==='cancelled'?false:v16BookingPeriod==='past'?stamp(b.end,b.checkout).getTime()<now:stamp(b.end,b.checkout).getTime()>=now);
+ const priv=state.privateStays.filter(b=>v16BookingPeriod==='cancelled'?false:v16BookingPeriod==='past'?stamp(b.end,b.checkout).getTime()<=now:stamp(b.end,b.checkout).getTime()>now);
  let rows=[];
  if(bookingTypeFilter!=='private')rows.push(...all.map(b=>({kind:'rental',b})));
  if(bookingTypeFilter!=='rental')rows.push(...priv.map(b=>({kind:'private',b})));
- const awaiting=r=>v16BookingPeriod==='upcoming'&&r.kind==='rental'&&!r.b.paid&&stamp(r.b.end,r.b.checkout).getTime()<=now;
- rows.sort((a,b)=>v16BookingPeriod==='upcoming'?Number(awaiting(b))-Number(awaiting(a))||(awaiting(a)&&awaiting(b)?a.b.end.localeCompare(b.b.end):a.b.start.localeCompare(b.b.start)):b.b.start.localeCompare(a.b.start));
- const pendingCount=rows.filter(awaiting).length;
+ const group=r=>skvMinor.group(r,now,state.settings);
+ rows.sort((a,b)=>v16BookingPeriod==='upcoming'?skvMinor.order(a,b,now,state.settings):b.b.start.localeCompare(a.b.start));
  list.innerHTML=rows.map(({kind,b})=>kind==='rental'?
  `<div class="card booking-card v16-booking-card ${b.cancelled?'v16-cancelled':''}" role="button" tabindex="0" onclick="v16OpenBooking(${Number(b.id)})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();v16OpenBooking(${Number(b.id)})}">
   <div class="row"><strong>${esc(b.name)}</strong><span class="platform platform-${platformClass(b.platform)}">${esc(b.platform)}</span></div>
   <p class="sub">${fmt(b.start)} ${esc(b.checkin)} – ${fmt(b.end)} ${esc(b.checkout)}</p>
   <div class="row"><span class="status ${b.cancelled?'cancelled':''}">${bookingStatus(b)}</span><strong>${money(bookingAmounts(b).net)}</strong></div>
+  ${v16BookingPeriod==='upcoming'&&group({kind,b})===1?'<button type="button" class="primary skv-card-payout" onclick="event.stopPropagation();skvOpenPayout('+Number(b.id)+')" onkeydown="event.stopPropagation()">Registrer utbetaling</button>':''}
  </div>`:
  `<div class="card booking-card v16-booking-card" role="button" tabindex="0" onclick="v16OpenPrivate(${esc(JSON.stringify(String(b.id)))})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();v16OpenPrivate(${esc(JSON.stringify(String(b.id)))})}">
  <div class="row"><strong>${esc(b.name||'Privat')}</strong><span class="platform">Privat</span></div>
  <p class="sub">${fmt(b.start)} ${esc(b.checkin)} – ${fmt(b.end)} ${esc(b.checkout)}</p>
  </div>`).join('')||'<div class="empty">Ingen opphold i valgt filter.</div>';
- if(pendingCount){const cards=list.querySelectorAll('.v16-booking-card');cards[0]?.insertAdjacentHTML('beforebegin','<h3 style="margin:16px 0 8px">Avventer utbetaling</h3>');if(cards[pendingCount])cards[pendingCount].insertAdjacentHTML('beforebegin','<div style="border-top:1px solid currentColor;opacity:.35;margin:20px 0 12px"></div><h3 style="margin:0 0 8px">Kommende bookinger</h3>');}
+ if(v16BookingPeriod==='upcoming'){
+  const cards=list.querySelectorAll('.v16-booking-card');
+  const headings=['Aktive bookinger','Avventer utbetaling','Kommende bookinger'];
+  rows.forEach((row,i)=>{if(i===0||group(row)!==group(rows[i-1])){
+   const heading=document.createElement('h3');heading.className='skv-booking-group';
+   heading.textContent=headings[group(row)];cards[i]?.before(heading);
+  }});
+ }
  const opened=!!selected&&!!detail.querySelector('#bookingOpen');
  const form=!!detail.querySelector('#bookingForm');
  section.classList.toggle('v16-booking-detail',opened||form);
@@ -1252,6 +1287,7 @@ renderStatistics=function(){
  $('statsMonths').innerHTML='<div class="stats-bars">'+monthValues.map((v,i)=>`<div class="stats-barrow"><span>${['Jan','Feb','Mar','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Des'][i]}</span><div class="stats-track"><div class="stats-fill" style="width:${Math.max(0,100*v/max)}%"></div></div><span style="text-align:right">${money(v)}</span></div>`).join('')+'</div>';
  $('statsPlatforms').innerHTML=Object.entries(current.platforms).map(([p,v])=>`<div class="stats-row skv-stats-share"><div><strong>${esc(p)}</strong><div class="sub">${v.count} bookinger · gebyr ${money(v.fees)}</div></div><strong>${money(platformValue(v))}</strong><span>${statsShare(platformValue(v),platformTotal)}</span></div>`).join('')||'<p class="sub">Ingen inntekter registrert.</p>';
  $('statsUsage').innerHTML=[['Utleid',current.bookedNights],['Privat',current.privateNights],['Ledig',current.availableDays]].map(([label,value])=>`<div class="stats-row skv-stats-share"><span>${label}</span><strong>${value} døgn</strong><span>${statsShare(value,current.totalDays)}</span></div>`).join('');
+ skvRenderAddonStats();
  if(isTotal)return;
  const delta=selectedValue-prevValue;
  const percent=Math.abs(prevValue)>0.0001?(' ('+(100*delta/Math.abs(prevValue)).toLocaleString('nb-NO',{maximumFractionDigits:1})+' %)'):'';
@@ -1313,7 +1349,7 @@ renderBookings=function(){
  const panel=$('v16BookingPeriod');
  if(panel){
   panel.className='v1610-booking-filters';
-  panel.innerHTML='<label>Periode<select aria-label="Periode" onchange="v1610SetBookingFilter(\'period\',this.value)"><option value="upcoming">Kommende</option><option value="past">Tidligere</option><option value="cancelled">Kansellerte</option></select></label><label>Type<select aria-label="Type" onchange="v1610SetBookingFilter(\'type\',this.value)"><option value="all">Alle</option><option value="rental">Utleie</option><option value="private">Privat</option></select></label>';
+  panel.innerHTML='<label>Periode<select aria-label="Periode" onchange="v1610SetBookingFilter(\'period\',this.value)"><option value="upcoming">Aktuelle</option><option value="past">Tidligere</option><option value="cancelled">Kansellerte</option></select></label><label>Type<select aria-label="Type" onchange="v1610SetBookingFilter(\'type\',this.value)"><option value="all">Alle</option><option value="rental">Utleie</option><option value="private">Privat</option></select></label>';
   panel.querySelector('select[aria-label="Periode"]').value=v16BookingPeriod;
   panel.querySelector('select[aria-label="Type"]').value=bookingTypeFilter;
  }
@@ -2033,7 +2069,7 @@ renderBookings=function(){
   if(b.stamp)details.push('♨️ Stamp');
   if(b.dog||b.dogs||b.pet||b.pets)details.push('🐕 Hund');
   if(b.charger)details.push('⚡ Elbillading');
-  if(b.linen)details.push('▤ Sengetøy/håndklær');
+  if(b.linen)details.push('▤ Sengetøy/håndklær'+(skvMinor.packages(b.addonDetails?.linenPackages)?' · '+b.addonDetails.linenPackages+' pk':''));
   if(!details.length)return;
   const meta=document.createElement('div');meta.className='skv-next-booking-meta';
   details.forEach(value=>{const chip=document.createElement('span');chip.className='tag';chip.textContent=value;meta.appendChild(chip)});
@@ -2330,9 +2366,100 @@ renderRules=function(){
  select.append(group);if(rule?.task?.startsWith('fixed:'))select.value=rule.task;
 };
 
-render();
-// Restore the last main tab after a refresh; sessionStorage contains UI state only.
-try { const previousTab=window.sessionStorage.getItem('skv138-test-active-tab'); if(['bookinger','kalender','adgang','oppgaver','lager','mer'].includes(previousTab)) show(previousTab); } catch {}
+/* Minor release – direct payout shortcut and separate add-on accounting. */
+function skvOpenPayout(id){
+ const b=state.bookings.find(x=>x.id===id);
+ if(!b||b.cancelled||b.paid||stamp(b.end,b.checkout).getTime()>Date.now())return;
+ v16BookingOrigin='bookinger';v16OpenBooking(id);
+ const editor=$('v1618PaymentEditor');
+ if(editor){editor.hidden=false;editor.scrollIntoView({block:'center'});}
+}
+function skvAddonLabels(){return {stamp:'Stamp',linen:'Sengetøy',charger:'Elbillading'};}
+function skvReadAddonDetails(b){
+ if(!$('skvAddon-stamp'))return b?.addonDetails||{};
+ const details={};
+ for(const key of skvMinor.keys){
+  const checkbox=$({stamp:'bt',linen:'bl',charger:'bc'}[key]);
+  if(!checkbox?.checked)continue;
+  const input=$('skvAddon-'+key),raw=input.value.trim();
+  const price=raw===''?null:skvMinor.price(Number(raw));
+  if(raw!==''&&price===null){alert('Oppgi en gyldig pris for '+skvAddonLabels()[key]+'.');return false;}
+  if(price!==null)details[key+'Price']=price;
+  if(key==='linen'){
+   const count=$('skvAddon-packages').value.trim(),qty=count===''?null:skvMinor.packages(Number(count));
+   if(count!==''&&qty===null){alert('Antall sengetøypakker må være et positivt heltall.');return false;}
+   if(qty!==null)details.linenPackages=qty;
+  }
+ }
+ return details;
+}
+const skvAddonFormBase=bookingForm;
+bookingForm=function(b){
+ skvAddonFormBase(b);
+ const labels=skvAddonLabels(),controls=[];
+ for(const key of skvMinor.keys){
+  const checkbox=$({stamp:'bt',linen:'bl',charger:'bc'}[key]);if(!checkbox)continue;
+  const group=document.createElement('div');group.className='skv-addon-fields';
+  const saved=skvMinor.price(b?.addonDetails?.[key+'Price']);
+  group.innerHTML=(key==='linen'?'<label>Antall pakker<input id="skvAddon-packages" type="number" min="1" step="1" placeholder="Ikke registrert"></label>':'')+
+   '<label>'+labels[key]+' – '+(key==='linen'?'pris per pakke':'pris per opphold')+' (kr)<input id="skvAddon-'+key+'" type="number" min="0" step="0.01" placeholder="Ikke registrert"></label>';
+  checkbox.closest('label').after(group);
+  const input=$('skvAddon-'+key);
+  if(saved!==null)input.value=saved;
+  if(key==='linen')$('skvAddon-packages').value=skvMinor.packages(b?.addonDetails?.linenPackages)??'';
+  let manual=saved!==null;
+  input.addEventListener('input',()=>{manual=true;});
+  const sync=()=>{
+   group.hidden=!checkbox.checked;
+   if(!manual){
+    const future=$('bs')?.value&&stamp($('bs').value,$('bci')?.value||state.settings.checkin).getTime()>Date.now();
+    input.value=checkbox.checked&&future?(skvMinor.price(state.settings.addonPrices?.[key])??''):'';
+   }
+  };
+  controls.push(sync);checkbox.addEventListener('change',sync);
+ }
+ for(const id of ['bs','bci'])$(id)?.addEventListener('change',()=>controls.forEach(sync=>sync()));
+ controls.forEach(sync=>sync());
+};
+function skvRenderAddonStats(){
+ const host=$('skvAddonStats');if(!host)return;
+ const result=skvMinor.statistics(state.bookings,statsYear,state.settings,Date.now());
+ host.innerHTML='<p class="sub">'+result.bookings+' bookinger · etter ankomstår, inkludert kommende. Kansellerte og private opphold er utelatt.</p>'+
+  skvMinor.keys.map(key=>{
+   const r=result.products[key],percentage=statsShare(r.bookings,result.bookings);
+   const detail=key==='linen'?' · '+r.packages+' registrerte pakker'+(r.unknownPackages?' ('+r.unknownPackages+' bookinger uten pakkeantall)':''):'';
+   const amount=r.unknownRevenue===r.bookings&&r.bookings>0?'Ikke registrert':money(r.recorded+r.estimated);
+   return '<div class="stats-row"><div><strong>'+skvAddonLabels()[key]+'</strong><div class="sub">'+r.bookings+' bookinger · '+percentage+detail+'</div>'+
+    (r.estimated?'<div class="sub">Herav estimert: '+money(r.estimated)+'</div>':'')+
+    (r.unknownRevenue?'<div class="sub">'+r.unknownRevenue+' bookinger uten komplett prisgrunnlag</div>':'')+
+    '</div><strong>'+amount+'</strong></div>';
+  }).join('')+'<p class="hint">Beregnet separat fra leieinntekt og skatt. Registrerte priser beholdes for hver booking; standardpris kan estimere fremtidige tillegg.</p>';
+}
+const skvAddonSettingsBase=renderSettings;
+renderSettings=function(){
+ skvAddonSettingsBase();
+ const root=$('innstillinger');if(!root)return;
+ let card=$('skvAddonSettings');
+ if(!card){
+  card=document.createElement('div');card.id='skvAddonSettings';card.className='card';card.dataset.v16Accordion='true';
+  const details=document.createElement('details');details.className='v16-settings-accordion';
+  details.innerHTML='<summary>Priser på tilleggsprodukter</summary><p class="hint">Standardpriser for fremtidige bookinger. Historiske beløp endres ikke.</p>'+
+   skvMinor.keys.map(key=>'<label>'+skvAddonLabels()[key]+' ('+(key==='linen'?'per pakke':'per opphold')+', kr)<input id="skvAddonSetting-'+key+'" type="number" min="0" step="0.01" placeholder="Ikke registrert"></label>').join('')+
+   '<button type="button" class="primary" onclick="skvSaveAddonPrices()">Lagre priser</button>';
+  card.append(details);root.append(card);
+ }
+ if(!card.contains(document.activeElement))for(const key of skvMinor.keys)$('skvAddonSetting-'+key).value=skvMinor.price(state.settings.addonPrices?.[key])??'';
+};
+function skvSaveAddonPrices(){
+ const prices={};
+ for(const key of skvMinor.keys){
+  const raw=$('skvAddonSetting-'+key).value.trim(),value=raw===''?null:skvMinor.price(Number(raw));
+  if(raw!==''&&value===null){alert('Oppgi en gyldig pris.');return;}
+  if(value!==null)prices[key]=value;
+ }
+ state.settings.addonPrices=prices;save();renderStatistics();
+}
+show('bookinger');
 
 window.skvNavigateFromPush=function(destination){
  const {tab,id}=destination||{};
