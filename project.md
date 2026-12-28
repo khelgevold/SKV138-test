@@ -1,3 +1,11 @@
+## 28.12.2026 – Prosentgrunnlag og mobiltilpasning publisert
+
+PROD 8096ca821b01a1fa4ee644195412b2fd4bdb2c41, Netlify 6b325f2eeb5cadbff88137eb publisert på https://skv138.helgevold.no. 11/11 målrettede tester og GitHub Actions 52296225879 godkjent på identisk kode i prep. Ingen databaseendring. Bruker informert om å stoppe builds.
+
+Neste steg er brukerkontroll av prosent per produkt i årsvisning og Total samt datofelt og skrift på iPhone. Ikke publiser på nytt. Booking.com og større prosjekt avventer. Les utviklingsregler.md. Prep-notatet nedenfor beskriver nå publisert funksjonalitet.
+
+---
+
 ## 28.12.2026 – Oppfølging av tilleggsprodukter i prep/addon-shares-20261228
 
 Klargjort fra 2553fda. Ikke publisert. Be om godkjenning før én samlet deploy. Bruker har vist statistikk og innstillinger i PROD. Nye prosentgrunnlag per produkt fra første gyldige bestilling, bookingdato med ankomst som reserve, samme startdato i alle ankomstår og Total. Ingen grunnlag vises med strek. Estimatlinje og to infotekster fjernet fra statistikk, bookingkortet beholder merking. Kompakt datofelt og justert overskrift. Ingen endring av priser, beløp eller database. 11/11 lokale tester OK, inkludert prisperioder. Mobilvisning må kontrolleres på iPhone etter publisering. Booking.com og større prosjekt avventer.
