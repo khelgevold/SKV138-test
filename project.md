@@ -2,7 +2,7 @@
 
 Første del bygget fra PROD 9001333. Ikke publisert. Bruker kommer med flere punkter. Fortsett i samme prep-gren og vent med Netlify og produksjon til eksplisitt godkjenning. Booking.com-prisplan og større prosjekt avventer.
 
-Utleiebookinger har fornavn, valgfritt etternavn og valgfri nasjonalitet (landkode). Eksisterende name beholdes som fullt navn for kompatibilitet. Eldre navn foreslås delt ved første mellomrom, kan korrigeres. Ingen automatisk tildeling av land. Flagg på bookingkort og detaljvisning. Meldingsmaler støtter {fornavn}, {etternavn} og eksisterende {gjest} uten flagg. 3/3 målrettede syntetiske tester OK. Ingen SQL. Innlogget mobilkontroll gjenstår. Les utviklingsregler.md.
+Utleiebookinger har fornavn, valgfritt etternavn og valgfri nasjonalitet (landkode). Eksisterende name beholdes som fullt navn for kompatibilitet. Eldre navn foreslås delt ved første mellomrom, kan korrigeres. Ingen automatisk tildeling av land. Flagg på bookingkort og detaljvisning. Meldingsmaler støtter {fornavn}, {etternavn} og eksisterende {gjest} uten flagg. Norge, Nederland, Tyskland og Danmark øverst etter «Ikke oppgitt», deretter skillelinje og øvrige land alfabetisk på norsk. 4/4 gjestetester OK. Ingen SQL. Innlogget mobilkontroll gjenstår. Les utviklingsregler.md.
 
 ---
 

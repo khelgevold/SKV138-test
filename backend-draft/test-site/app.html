@@ -512,10 +512,12 @@ function skvGuestHeading(b){
 function skvGuestFields(b){
  const {firstName,lastName}=skvGuestParts(b);
  const names=new Intl.DisplayNames('nb',{type:'region'});
- const countries=skvCountryCodes().map(code=>({code,label:names.of(code)})).sort((a,b)=>a.label.localeCompare(b.label,'nb'));
+ const preferred=['NO','NL','DE','DK'];
+ const others=skvCountryCodes().filter(code=>!preferred.includes(code)).sort((a,b)=>names.of(a).localeCompare(names.of(b),'nb'));
+ const option=code=>'<option value="'+code+'"'+(b.nationality===code?' selected':'')+'>'+esc(names.of(code))+'</option>';
  return `<label>Fornavn<input id="bn" value="${esc(firstName)}"></label>
  <label>Etternavn<input id="bLastName" value="${esc(lastName)}"></label>
- <label>Nasjonalitet<select id="bNationality"><option value="">Ikke oppgitt</option>${countries.map(({code,label})=>'<option value="'+code+'"'+(b.nationality===code?' selected':'')+'>'+esc(label)+'</option>').join('')}</select></label>`;
+ <label>Nasjonalitet<select id="bNationality"><option value="">Ikke oppgitt</option>${preferred.map(option).join('')}<option disabled aria-hidden="true">────────────</option>${others.map(option).join('')}</select></label>`;
 }
 function skvReadGuest(){
  const firstName=$('bn').value.trim(),lastName=$('bLastName').value.trim();

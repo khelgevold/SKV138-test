@@ -35,3 +35,14 @@ test('app syntax and guest fields in booking editor',()=>{
  assert.ok(html.includes('${skvGuestFields(x)}'));
  assert.ok(html.includes('<h2>${skvGuestHeading(b)}</h2>'));
 });
+test('preferred countries precede divider, remaining countries use Norwegian order',()=>{
+ const [top,rest]=ctx.skvGuestFields({name:'A',nationality:'SE'}).split('<option disabled aria-hidden="true">────────────</option>');
+ const options=s=>Array.from(s.matchAll(/<option value="([A-Z]{2})"[^>]*>([^<]+)/g));
+ assert.deepEqual(options(top).map(m=>m[1]),['NO','NL','DE','DK']);
+ assert.match(top,/value="">Ikke oppgitt/);
+ assert.match(rest,/value="SE" selected/);
+ const labels=options(rest).map(m=>m[2]);
+ assert.deepEqual(labels,[...labels].sort((a,b)=>a.localeCompare(b,'nb')));
+ assert.equal(labels.length,245);
+ assert.equal(new Set(options(top+rest).map(m=>m[1])).size,249);
+});
