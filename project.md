@@ -1,3 +1,11 @@
+## 30.12.2026 – Samlerelease i prep/guest-details-20261230
+
+Første del bygget fra PROD 9001333. Ikke publisert. Bruker kommer med flere punkter. Fortsett i samme prep-gren og vent med Netlify og produksjon til eksplisitt godkjenning. Booking.com-prisplan og større prosjekt avventer.
+
+Utleiebookinger har fornavn, valgfritt etternavn og valgfri nasjonalitet (landkode). Eksisterende name beholdes som fullt navn for kompatibilitet. Eldre navn foreslås delt ved første mellomrom, kan korrigeres. Ingen automatisk tildeling av land. Flagg på bookingkort og detaljvisning. Meldingsmaler støtter {fornavn}, {etternavn} og eksisterende {gjest} uten flagg. 3/3 målrettede syntetiske tester OK. Ingen SQL. Innlogget mobilkontroll gjenstår. Les utviklingsregler.md.
+
+---
+
 ## 28.12.2026 – Prosentgrunnlag og mobiltilpasning publisert
 
 PROD 8096ca821b01a1fa4ee644195412b2fd4bdb2c41, Netlify 6b325f2eeb5cadbff88137eb publisert på https://skv138.helgevold.no. 11/11 målrettede tester og GitHub Actions 52296225879 godkjent på identisk kode i prep. Ingen databaseendring. Bruker informert om å stoppe builds.
