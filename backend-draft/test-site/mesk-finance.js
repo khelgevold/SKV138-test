@@ -164,21 +164,16 @@
     };
   }
 
-  function projectYear(data, y, opening, future, extra = 0) {
+  function projectYear(data, y, opening, extra = 0) {
     const config = yearSettings(data, y);
     const scenario = extra ? {...data, entries:[...data.entries, {
       kind:'principal', loan:'heden', year:y, date:yearStart(y), amount:extra, status:'planned', autoPrincipal:true
     }]} : data;
-    const base = yearFigures(scenario, y, null, future);
+    const base = yearFigures(scenario, y, null, true);
     const proposal = rentProposal(scenario, base);
-    const rent = config.rent ?? (base.plannedRent || (!future || proposal.missingRates.length ? null : proposal.total));
+    const rent = config.rent ?? (base.plannedRent || (proposal.missingRates.length ? null : proposal.total));
     const figures = config.rent == null && rent !== null ? yearFigures(scenario, y, rent, true) : base;
-    const plannedTax = sum(figures.planned.filter(e => e.taxYear === y &&
-      (e.kind === 'taxReserve' || (e.kind === 'tax' && !taxFromMain(e)))), e => e.amount);
-    const taxTarget = config.confirmedTaxEffect ?? figures.forecastTax;
-    const plannedBenefit = sum(figures.planned.filter(e => e.taxYear === y && e.kind === 'taxBenefit'), e => e.amount);
-    const pendingTax = taxTransferBalance(taxTarget, figures) - plannedTax + plannedBenefit;
-    const taxTransfer = taxTarget < 0 ? Math.min(0, pendingTax) : Math.max(0, pendingTax);
+
     const hedenInterest = figures.projectedLoans.heden;
     const recordedInterest = figures.forecastEntries.filter(e => e.kind === 'interest' && e.loan === 'heden');
     const manualInterest = figures.planned.some(e => e.kind === 'interest' && e.loan === 'heden') || figures.settledInterest.heden;
@@ -186,8 +181,8 @@
       ? recordedInterest.length || figures.settledInterest.heden ? sum(recordedInterest, e => e.amount) : null
       : Math.max(hedenInterest.interest, sum(recordedInterest, e => e.amount));
     const principal = sum(figures.forecastEntries.filter(e => e.kind === 'principal' && e.loan === 'heden'), e => e.amount);
-    return {scenario, figures, rent, proposal, opening, extra, principal, interest, manualInterest, taxTransfer,
-      closing:opening + figures.forecastCash - taxTransfer};
+    return {scenario, figures, rent, proposal, opening, extra, principal, interest, manualInterest,
+      closing:opening + figures.forecastCash};
   }
 
   function annualPlan(data, targetYear, thisYear) {
@@ -202,23 +197,20 @@
         opening = config.opening;
         completeBudget = true;
       }
-      const future = year > thisYear;
-      plan = projectYear(scenario, year, opening, future);
-      if (future) {
-        const hasCosts = plan.figures.forecastEntries.some(e => e.kind === 'expense');
-        completeBudget = completeBudget && hasCosts && plan.rent !== null && !plan.proposal.missingRates.length;
-        const laterPrincipal = sum(data.entries.filter(e =>
-          e.kind === 'principal' && e.loan === 'heden' && e.date >= yearEnd(year)), e => e.amount);
-        if (completeBudget && plan.principal === 0 && plan.interest !== null &&
-            scenario.loans.heden?.start <= yearStart(year)) {
-          const available = Math.max(0, plan.figures.projectedLoans.heden.balance - laterPrincipal);
-          for (let candidate = Math.floor(available / principalStep) * principalStep;
-               candidate > 0; candidate -= principalStep) {
-            const trial = projectYear(scenario, year, opening, future, candidate);
-            if (trial.closing > 0) {
-              plan = trial;
-              break;
-            }
+      plan = projectYear(scenario, year, opening);
+      const hasCosts = plan.figures.forecastEntries.some(e => e.kind === 'expense');
+      completeBudget = completeBudget && hasCosts && plan.rent !== null && !plan.proposal.missingRates.length;
+      const laterPrincipal = sum(data.entries.filter(e =>
+        e.kind === 'principal' && e.loan === 'heden' && e.date >= yearEnd(year)), e => e.amount);
+      if (!config.skipHeden && completeBudget && plan.principal === 0 && plan.interest !== null &&
+          scenario.loans.heden?.start <= yearStart(year)) {
+        const available = Math.max(0, plan.figures.projectedLoans.heden.balance - laterPrincipal);
+        for (let candidate = Math.floor(available / principalStep) * principalStep;
+             candidate > 0; candidate -= principalStep) {
+          const trial = projectYear(scenario, year, opening, candidate);
+          if (trial.closing > 0) {
+            plan = trial;
+            break;
           }
         }
       }
@@ -384,7 +376,7 @@
           metric(pastTaxBalance < 0 ? 'Rest til hyttekonto' : 'Rest til hovedkonto', amount(Math.abs(pastTaxBalance)))
         ])
       ], resultPostingsNote(figures.actual, currentYear) +
-        (plan ? '<p class="sub">Se beregnet skatteoverføring ved årsslutt under Planlagt.</p>' : '') +
+        '<p class="sub">Skatt håndteres separat. Kun registrerte poster påvirker saldoen.</p>' +
         taxSettings(config));
   }
 
@@ -445,14 +437,14 @@
   }
 
   function annualPlanSummary(plan) {
-    if (!plan || currentYear <= dateYear(today())) return '';
+    if (!plan) return '';
     const value = n => n === null ? '–' : amount(n);
     const january = fmt(yearStart(currentYear));
     return card('Årsplan for ' + currentYear, [
       metric(january + ' · Forventet innbetaling av åremål', plan.rent === null ? '–' : amount(plan.figures.plannedRent + plan.figures.remainingRent)),
       metric(january + ' · Avdrag til Heden Holding', value(plan.principal)),
       metric(january + ' · ' + (plan.manualInterest ? 'Registrerte Heden-renter for året' : 'Beregnede Heden-renter for året'), value(plan.interest)),
-      metric('Saldo ved årsslutt etter skatt', value(plan.closing))
+      metric('Saldo ved årsslutt', value(plan.closing))
     ], !plan.completeBudget ? '<p class="sub">Legg inn åremål, lånerenter og driftskostnader for å beregne avdragsrommet.</p>' : '');
   }
 
@@ -491,7 +483,9 @@
       : action('confirm', 'Registrer faktisk');
     return '<details class="mesk-entry-menu"><summary class="mesk-menu-trigger" aria-label="Handlinger for ' +
       escape(entry.category || kinds[entry.kind]) + '">⋯</summary><div class="mesk-menu-options">' +
-      action('edit', 'Rediger', generated) + (planned ? confirm : '') + action('remove', 'Slett', generated) +
+      (entry.autoPrincipal
+        ? action('edit-heden', 'Rediger forslag') + confirm + action('skip-heden', 'Avvis for året')
+        : action('edit', 'Rediger', generated) + (planned ? confirm : '') + action('remove', 'Slett', generated)) +
       '</div></details>';
   }
 
@@ -510,14 +504,7 @@
     const entries = planned
       ? plannedBalances(figures, plan?.opening ?? opening.forecast, currentYear)
       : actualBalances(figures, opening.actual);
-    if (planned && plan) entries.push({
-      entry:{
-        generated:true, kind:plan.taxTransfer < 0 ? 'taxBenefit' : 'taxReserve',
-        taxYear:currentYear, date:currentYear + '-12-31', amount:Math.abs(plan.taxTransfer),
-        category:plan.taxTransfer === 0 ? 'Skatteoverføring ved årsslutt' : ''
-      },
-      balance:plan.closing
-    });
+
     const draw = editor?.kind === 'entry' ? rowForm(editor.item) : '';
     const action = planned ? 'Ny planlagt post' : 'Ny postering';
     const rows = entries.map(({entry:e,balance}) => {
@@ -531,6 +518,7 @@
     }).join('') || '<p class="sub">Ingen ' + (planned ? 'planlagte poster' : 'posteringer') + ' for året.</p>';
     return '<div class="mesk-toolbar">' + toggleEditor('new', action) +
       (planned && figures.planned.some(e => !e.autoPrincipal) && currentYear < lastPlanningYear ? toggleEditor('copy', 'Kopier til neste år') : '') + '</div>' + draw +
+      (planned && yearSettings(data,currentYear).skipHeden ? toggleEditor('restore-heden','Beregn Heden-avdrag igjen') : '') +
       (planned ? annualPlanSummary(plan) : '') +
       '<div class="card mesk-entries">' + rows + '</div>';
   }
@@ -770,6 +758,16 @@
       case 'edit':
         if (entry) editEntry({...asRentPosting(entry)},'edit');
         return;
+      case 'skip-heden':
+      case 'restore-heden':
+        data.years[currentYear] = {...yearSettings(data,currentYear), skipHeden:action==='skip-heden'};
+        persist(data, action==='skip-heden' ? 'Avdrag avvist for året.' : 'Automatisk beregning aktivert.');
+        return;
+      case 'edit-heden': {
+        const proposed = calculatedEntries.find(e => e.autoPrincipal && e.year===currentYear);
+        if (proposed) editEntry({...proposed,category:''},'edit');
+        return;
+      }
       case 'confirm-calculated': {
         const calculated = calculatedEntries[Number(id)];
         if (calculated) editEntry({...calculated, status:'actual', category:'',
